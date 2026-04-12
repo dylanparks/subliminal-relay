@@ -4,5 +4,9 @@
   "api": "1.0.0",
   "main": "dist/code.js",
   "ui": "dist/ui.html",
-  "editorType": ["figma"]
+  "editorType": ["figma"],
+  "networkAccess": {
+    "allowedDomains": ["https://api.github.com"],
+    "reasoning": "Used to push exported design token JSON files to a user-specified GitHub repository via the Git Tree API. The user's Personal Access Token is stored in browser localStorage and sent only to api.github.com — never to any other server."
+  }
 }

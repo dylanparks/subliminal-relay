@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
 import JSZip from 'jszip';
 import { ScanResult } from '../../types';
+import { buildEffectStylesJSON } from '../lib/effects';
 
 const TARGET_COLLECTIONS = [
   'Global Colors',
   'Intent Colors',
   'Typography',
   'Shape',
+  'Spacing',
   'Viewport',
 ];
 
@@ -31,11 +33,15 @@ export function ZipExport({ result, scanning, onScan }: Props) {
         folder!.file(col.fileName, JSON.stringify(col.tokens, null, 2));
       }
 
+      if (result.effectStyles) {
+        folder!.file(result.effectStyles.fileName, buildEffectStylesJSON(result.effectStyles));
+      }
+
       const blob = await zip.generateAsync({ type: 'blob' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `subliminal-tokens-${result.exportedAt.split('T')[0]}.zip`;
+      a.download = 'subliminal-tokens.zip';
       a.click();
       URL.revokeObjectURL(url);
     } finally {
@@ -59,6 +65,11 @@ export function ZipExport({ result, scanning, onScan }: Props) {
               {name}
             </li>
           ))}
+          <li className="collection-item">
+            <span className="dot idle" />
+            Effect Styles
+            <span className="collection-missing-label" style={{ opacity: 0.5, fontStyle: 'italic' }}>Static / Interactive</span>
+          </li>
         </ul>
 
         <div className="action-row">
@@ -72,14 +83,15 @@ export function ZipExport({ result, scanning, onScan }: Props) {
 
   // ── Results state ─────────────────────────────────────────────────────────
   const foundNames = new Set(result.collections.map(c => c.collectionName));
-  const totalFiles = result.collections.length;
+  const totalFiles = result.collections.length + (result.effectStyles ? 1 : 0);
 
   return (
     <div className="panel">
       <p className="panel-description">
         Scanned <strong>{result.figmaFileName}</strong> — found{' '}
         <strong>{foundNames.size}</strong> of {TARGET_COLLECTIONS.length} collections
-        {totalFiles > foundNames.size && <> ({totalFiles} files)</>}.
+        {result.effectStyles && <>, <strong>{result.effectStyles.styleCount}</strong> effect styles</>}
+        {totalFiles > foundNames.size && <> ({totalFiles} files total)</>}.
       </p>
 
       <ul className="collection-checklist">
@@ -105,6 +117,25 @@ export function ZipExport({ result, scanning, onScan }: Props) {
             </li>
           );
         })}
+
+        {result.effectStyles ? (
+          <li className="collection-item found">
+            <span className="dot found" />
+            <span className="collection-name">Effect Styles</span>
+            <ul className="collection-files">
+              <li className="collection-file-row">
+                <span className="collection-file">{result.effectStyles.fileName}</span>
+                <span className="collection-count">{result.effectStyles.styleCount} styles</span>
+              </li>
+            </ul>
+          </li>
+        ) : (
+          <li className="collection-item missing">
+            <span className="dot missing" />
+            <span className="collection-name">Effect Styles</span>
+            <span className="collection-missing-label">none found</span>
+          </li>
+        )}
       </ul>
 
       {result.missing.length > 0 && (

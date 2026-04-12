@@ -20,7 +20,7 @@
 
 /// <reference types="@figma/plugin-typings" />
 
-import { CollectionFile, ScanResult, TokenCollection, UIToPluginMessage } from './types';
+import { CollectionFile, EffectStyleFile, EffectStyleToken, EffectStyleTokenCollection, RawEffect, ScanResult, TokenCollection, UIToPluginMessage } from './types';
 
 const PLUGIN_VERSION = '0.1.0';
 
@@ -30,12 +30,13 @@ const TARGET_COLLECTIONS = [
   'Intent Colors',
   'Typography',
   'Shape',
+  'Spacing',
   'Viewport',
 ] as const;
 
 // ─── Plugin Initialization ───────────────────────────────────────────────────
 
-figma.showUI(__html__, { width: 420, height: 520, title: 'Subliminal Relay' });
+figma.showUI(__html__, { width: 420, height: 580, title: 'Subliminal Relay' });
 
 figma.ui.onmessage = (msg: UIToPluginMessage) => {
   switch (msg.type) {
@@ -125,12 +126,16 @@ async function scanAndSend(): Promise<void> {
       }
     }
 
+    // ── Phase 3: effect styles from "Static/" and "Interactive/" folders ─────
+    const effectStyles = scanEffectStyles() ?? undefined;
+
     const payload: ScanResult = {
       exportedAt: new Date().toISOString(),
       pluginVersion: PLUGIN_VERSION,
       figmaFileName: figma.root.name,
       collections,
       missing,
+      effectStyles,
     };
 
     figma.ui.postMessage({ type: 'SCAN_COMPLETE', payload });
@@ -221,6 +226,103 @@ function mapType(type: VariableResolvedDataType): string {
     default:        return 'unknown';
   }
 }
+
+// ─── Effect Style Scanning ────────────────────────────────────────────────────
+
+const EFFECT_FOLDER_PREFIXES = ['Static/', 'Interactive/'] as const;
+
+/**
+ * Scans all local effect styles, filters to "Static/" and "Interactive/"
+ * folders, and returns a serializable EffectStyleFile for the UI layer.
+ * Translation to CSS/Emotion happens in ui/lib/effects.ts — this phase
+ * only serializes raw Figma Effect objects to plain data.
+ *
+ * Returns null if no matching styles are found.
+ */
+function scanEffectStyles(): EffectStyleFile | null {
+  const allStyles = figma.getLocalEffectStyles();
+
+  const targeted = allStyles.filter(s =>
+    EFFECT_FOLDER_PREFIXES.some(prefix => s.name.startsWith(prefix)),
+  );
+
+  if (targeted.length === 0) return null;
+
+  const tokens: EffectStyleTokenCollection = {};
+
+  for (const style of targeted) {
+    // Serialize only visible effects to plain objects (safe for postMessage)
+    const rawEffects: RawEffect[] = style.effects
+      .filter(e => e.visible)
+      .flatMap((e): RawEffect[] => {
+        if (e.type === 'DROP_SHADOW' || e.type === 'INNER_SHADOW') {
+          return [{
+            type: e.type,
+            color: { r: e.color.r, g: e.color.g, b: e.color.b, a: e.color.a },
+            offset: { x: e.offset.x, y: e.offset.y },
+            radius: e.radius,
+            spread: e.spread ?? 0,
+            visible: true,
+            blendMode: e.blendMode as string,
+          }];
+        }
+        if (e.type === 'LAYER_BLUR' || e.type === 'BACKGROUND_BLUR') {
+          return [{
+            type: e.type,
+            radius: e.radius,
+            visible: true,
+          }];
+        }
+        // NOISE, TEXTURE, GLASS etc. — not expressible in CSS, skip
+        return [];
+      });
+
+    // Skip styles where every effect was invisible
+    if (rawEffects.length === 0) continue;
+
+    setNestedEffectToken(tokens, style.name, rawEffects);
+  }
+
+  return {
+    fileName: 'effect-styles.json',
+    styleCount: targeted.length,
+    tokens,
+  };
+}
+
+/**
+ * Sets a nested effect style token in the target collection using the
+ * "/" path convention: "Static/elevation/low" → { Static: { elevation: { low: ... } } }
+ *
+ * If two style names produce the same path (unlikely in practice), the
+ * later one silently overwrites the earlier one.
+ */
+function setNestedEffectToken(
+  target: EffectStyleTokenCollection,
+  name: string,
+  rawEffects: RawEffect[],
+): void {
+  const parts = name.split('/');
+  let current = target;
+
+  for (let i = 0; i < parts.length - 1; i++) {
+    const part = parts[i];
+    if (!current[part] || typeof current[part] !== 'object' || '$type' in current[part]) {
+      current[part] = {};
+    }
+    current = current[part] as EffectStyleTokenCollection;
+  }
+
+  // $value is left empty — filled in by ui/lib/effects.ts translateEffects()
+  const token: EffectStyleToken = {
+    $type: 'effect',
+    $value: { css: {}, cssRaw: '', emotion: {} },
+    $effects: rawEffects,
+  };
+  current[parts[parts.length - 1]] = token;
+}
+
+// ─── Variable Token Helpers ───────────────────────────────────────────────────
 
 /**
  * Splits a Figma variable name like "Colors/Cobalt/600" into a nested object
