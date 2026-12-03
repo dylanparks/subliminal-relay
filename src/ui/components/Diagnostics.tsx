@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import { DiagnosticReport } from '../../types';
 import { copyToClipboard } from '../lib/clipboard';
+import { Button, IconArrowLeft, Scroll } from './ui';
 
 interface Props {
   report: DiagnosticReport | null;
   loading: boolean;
   onRun: () => void;
+  onBack: () => void;
 }
 
 /**
@@ -14,7 +16,7 @@ interface Props {
  * COMPOSE_COLOR — and it stays useful as a way to spot a value shape Relay doesn't yet handle
  * after Figma ships something new or the file gets restructured.
  */
-export function Diagnostics({ report, loading, onRun }: Props) {
+export function Diagnostics({ report, loading, onRun, onBack }: Props) {
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle');
 
   const handleCopy = async () => {
@@ -25,20 +27,23 @@ export function Diagnostics({ report, loading, onRun }: Props) {
   };
 
   return (
-    <div className="panel">
-      <p className="panel-description">
-        Inspects the raw value shapes the Plugin API returns for this file’s variables — including
-        alias-plus-opacity colours, and any collection that is subscribed from another library
-        rather than owned here. Run it whenever an export looks incomplete.
-      </p>
+    <div className="screen">
+      <header className="screen-head screen-head-tight">
+        <Button variant="text" size="xsmall" className="back" onClick={onBack}>
+          <IconArrowLeft size={16} />
+          Back
+        </Button>
+        <h1>Diagnostics</h1>
+        <p>
+          Inspects the raw value shapes the Plugin API returns for this file’s variables — including
+          alias-plus-opacity colours, and any collection that is subscribed from another library
+          rather than owned here. Run it whenever an export looks incomplete.
+        </p>
+      </header>
 
+      <Scroll>
       {!report ? (
-        <div className="empty-state">
-          <p>No diagnostic run yet.</p>
-          <button className="btn primary" onClick={onRun} disabled={loading}>
-            {loading ? 'Inspecting…' : 'Run Diagnostic'}
-          </button>
-        </div>
+        <p className="hint">No diagnostic run yet.</p>
       ) : (
         <>
           <div className="diagnostic-verdict">
@@ -62,9 +67,9 @@ export function Diagnostics({ report, loading, onRun }: Props) {
           <div className="diagnostic-section">
             <strong>Library collections (published from other files)</strong>
             {report.libraryLookupError ? (
-              <p className="panel-description">Lookup failed: {report.libraryLookupError}</p>
+              <p className="hint">Lookup failed: {report.libraryLookupError}</p>
             ) : report.libraryCollections.length === 0 ? (
-              <p className="panel-description">
+              <p className="hint">
                 None — every collection is local, so nothing is being missed this way.
               </p>
             ) : (
@@ -96,16 +101,20 @@ export function Diagnostics({ report, loading, onRun }: Props) {
             </div>
           </div>
 
-          <div className="action-row">
-            <button className="btn primary" onClick={handleCopy}>
-              {copyState === 'copied' ? 'Copied!' : copyState === 'failed' ? 'Copy failed' : 'Copy Report'}
-            </button>
-            <button className="btn ghost" onClick={onRun} disabled={loading}>
-              {loading ? 'Re-running…' : 'Re-run'}
-            </button>
-          </div>
         </>
       )}
+      </Scroll>
+
+      <div className="screen-actions">
+        <Button block onClick={onRun} disabled={loading}>
+          {loading ? 'Inspecting…' : report ? 'Re-run diagnostic' : 'Run diagnostic'}
+        </Button>
+        {report && (
+          <Button variant="text" size="xsmall" onClick={handleCopy}>
+            {copyState === 'copied' ? 'Copied!' : copyState === 'failed' ? 'Copy failed' : 'Copy report'}
+          </Button>
+        )}
+      </div>
     </div>
   );
 }
