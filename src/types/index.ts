@@ -211,14 +211,40 @@ export interface GitHubConfig {
   filePath: string;
 }
 
+// ─── Import ─────────────────────────────────────────────────────────────────
+
+/** One `*.tokens.json` read out of a zip the user supplied. */
+export interface ImportFile {
+  fileName: string;
+  tokens: TokenCollection;
+}
+
+/** A token Relay chose not to write, and why — import never fails silently. */
+export interface ImportSkip {
+  fileName: string;
+  tokenPath: string;
+  reason: string;
+}
+
+export interface ImportReport {
+  collectionsCreated: string[];
+  collectionsUpdated: string[];
+  variablesCreated: number;
+  variablesUpdated: number;
+  valuesSet: number;
+  skipped: ImportSkip[];
+}
+
 // ─── Plugin messages ────────────────────────────────────────────────────────
 
 export type PluginToUIMessage =
   | { type: 'TOKENS_EXTRACTED'; payload: SubliminalTokenExport }
   | { type: 'DIAGNOSTIC_COMPLETE'; payload: DiagnosticReport }
+  | { type: 'IMPORT_COMPLETE'; payload: ImportReport }
   | { type: 'EXPORT_ERROR'; message: string };
 
 export type UIToPluginMessage =
   | { type: 'EXTRACT_TOKENS' }
   | { type: 'RUN_DIAGNOSTIC' }
+  | { type: 'IMPORT_TOKENS'; files: ImportFile[] }
   | { type: 'CLOSE_PLUGIN' };

@@ -1,62 +1,127 @@
 import { GitHubConfig, SubliminalTokenExport } from '../../types';
+import { collectionRows, countTokens, exportFiles } from './tokenFiles';
 
 const GITHUB_API = 'https://api.github.com';
 
-/**
- * Pushes the token export as a JSON file to the specified GitHub repository.
- * Creates the file if it does not exist; updates (commits) it if it does.
- */
-export async function pushToGitHub(
-  config: GitHubConfig,
-  tokens: SubliminalTokenExport,
-): Promise<void> {
-  const { token, owner, repo, branch, filePath } = config;
-
-  const headers = {
+function headers(token: string, accept = 'application/vnd.github+json') {
+  return {
     Authorization: `Bearer ${token}`,
     'Content-Type': 'application/json',
-    Accept: 'application/vnd.github+json',
+    Accept: accept,
     'X-GitHub-Api-Version': '2022-11-28',
   };
+}
 
-  // Check if file already exists (to get its SHA for update)
-  let existingSha: string | undefined;
+async function failure(res: Response, what: string): Promise<Error> {
+  const err = await res.json().catch(() => ({}));
+  return new Error(`${what} (${res.status}): ${err.message || res.statusText}`);
+}
 
-  const checkRes = await fetch(
-    `${GITHUB_API}/repos/${owner}/${repo}/contents/${filePath}?ref=${branch}`,
-    { headers },
+/**
+ * Where the files live in the repo. Earlier versions treated this setting as the path of one JSON
+ * file ("tokens/subliminal.json"); a saved value of that shape is read as its folder.
+ */
+export function targetFolder(filePath: string): string {
+  const trimmed = filePath.trim().replace(/^\/+|\/+$/g, '');
+  return trimmed.endsWith('.json') ? trimmed.split('/').slice(0, -1).join('/') : trimmed;
+}
+
+const repoPath = (folder: string, fileName: string) => (folder ? `${folder}/${fileName}` : fileName);
+
+/**
+ * How many tokens each collection already holds in the repo, read from the first file of each
+ * collection (modes share a count). `null` means the file isn't in the repo yet. This is what the
+ * Sync screen's +/- badges compare against.
+ */
+export async function fetchRemoteCounts(
+  config: GitHubConfig,
+  tokens: SubliminalTokenExport,
+): Promise<Record<string, number | null>> {
+  const folder = targetFolder(config.filePath);
+  const counts: Record<string, number | null> = {};
+
+  await Promise.all(
+    collectionRows(tokens).map(async (row) => {
+      const res = await fetch(
+        `${GITHUB_API}/repos/${config.owner}/${config.repo}/contents/${repoPath(folder, row.fileNames[0])}?ref=${encodeURIComponent(config.branch)}`,
+        { headers: headers(config.token, 'application/vnd.github.raw+json') },
+      );
+      if (res.status === 404) {
+        counts[row.name] = null;
+        return;
+      }
+      if (!res.ok) throw await failure(res, 'Could not read the repository');
+      try {
+        counts[row.name] = countTokens(JSON.parse(await res.text()));
+      } catch {
+        counts[row.name] = null; // present but not token JSON — treat as not synced
+      }
+    }),
   );
 
-  if (checkRes.ok) {
-    const existing = await checkRes.json();
-    existingSha = existing.sha;
-  } else if (checkRes.status !== 404) {
-    const err = await checkRes.json().catch(() => ({}));
-    throw new Error(`GitHub API error (${checkRes.status}): ${err.message || checkRes.statusText}`);
+  return counts;
+}
+
+/**
+ * Commits every export file to the branch in one commit, through the Git data API (blobs → tree →
+ * commit → ref) so the per-collection files land together. Resolves `false` when the result is
+ * identical to what the branch already holds, in which case nothing is committed.
+ */
+export async function syncToGitHub(
+  config: GitHubConfig,
+  tokens: SubliminalTokenExport,
+): Promise<boolean> {
+  const { token, owner, repo, branch } = config;
+  const base = `${GITHUB_API}/repos/${owner}/${repo}`;
+  const h = headers(token);
+  const folder = targetFolder(config.filePath);
+
+  const refRes = await fetch(`${base}/git/ref/heads/${encodeURIComponent(branch)}`, { headers: h });
+  if (!refRes.ok) throw await failure(refRes, `Could not find branch "${branch}"`);
+  const headSha: string = (await refRes.json()).object.sha;
+
+  const commitRes = await fetch(`${base}/git/commits/${headSha}`, { headers: h });
+  if (!commitRes.ok) throw await failure(commitRes, 'Could not read the branch');
+  const baseTreeSha: string = (await commitRes.json()).tree.sha;
+
+  const tree: { path: string; mode: '100644'; type: 'blob'; sha: string }[] = [];
+  for (const [fileName, content] of Object.entries(exportFiles(tokens))) {
+    const blobRes = await fetch(`${base}/git/blobs`, {
+      method: 'POST',
+      headers: h,
+      body: JSON.stringify({ content, encoding: 'utf-8' }),
+    });
+    if (!blobRes.ok) throw await failure(blobRes, `Failed to upload ${fileName}`);
+    tree.push({ path: repoPath(folder, fileName), mode: '100644', type: 'blob', sha: (await blobRes.json()).sha });
   }
 
-  // Encode content as base64
-  const content = btoa(unescape(encodeURIComponent(JSON.stringify(tokens, null, 2))));
+  const treeRes = await fetch(`${base}/git/trees`, {
+    method: 'POST',
+    headers: h,
+    body: JSON.stringify({ base_tree: baseTreeSha, tree }),
+  });
+  if (!treeRes.ok) throw await failure(treeRes, 'Failed to build the commit');
+  const newTreeSha: string = (await treeRes.json()).sha;
 
-  const commitMessage = `chore(tokens): update Subliminal tokens [${new Date().toISOString()}]`;
+  if (newTreeSha === baseTreeSha) return false;
 
-  const body: Record<string, unknown> = {
-    message: commitMessage,
-    content,
-    branch,
-  };
+  const newCommitRes = await fetch(`${base}/git/commits`, {
+    method: 'POST',
+    headers: h,
+    body: JSON.stringify({
+      message: `chore(tokens): sync Subliminal tokens from Figma [${new Date().toISOString()}]`,
+      tree: newTreeSha,
+      parents: [headSha],
+    }),
+  });
+  if (!newCommitRes.ok) throw await failure(newCommitRes, 'Failed to create the commit');
+  const newCommitSha: string = (await newCommitRes.json()).sha;
 
-  if (existingSha) {
-    body.sha = existingSha;
-  }
-
-  const putRes = await fetch(
-    `${GITHUB_API}/repos/${owner}/${repo}/contents/${filePath}`,
-    { method: 'PUT', headers, body: JSON.stringify(body) },
-  );
-
-  if (!putRes.ok) {
-    const err = await putRes.json().catch(() => ({}));
-    throw new Error(`Failed to push file (${putRes.status}): ${err.message || putRes.statusText}`);
-  }
+  const updateRes = await fetch(`${base}/git/refs/heads/${encodeURIComponent(branch)}`, {
+    method: 'PATCH',
+    headers: h,
+    body: JSON.stringify({ sha: newCommitSha }),
+  });
+  if (!updateRes.ok) throw await failure(updateRes, 'Failed to update the branch');
+  return true;
 }

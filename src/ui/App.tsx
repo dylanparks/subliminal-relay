@@ -1,16 +1,46 @@
 import React, { useEffect, useState } from 'react';
-import { GitHubExport } from './components/GitHubExport';
-import { ManualExport } from './components/ManualExport';
+import { ConnectGitHub } from './components/ConnectGitHub';
 import { Diagnostics } from './components/Diagnostics';
-import { DiagnosticReport, PluginToUIMessage, SubliminalTokenExport } from '../types';
+import { DownloadTokens } from './components/DownloadTokens';
+import { GetStarted } from './components/GetStarted';
+import { ImportTokens } from './components/ImportTokens';
+import { Settings } from './components/Settings';
+import { SyncTokens } from './components/SyncTokens';
+import { Footer, FooterTarget } from './components/ui';
+import { DOCS_URL } from './config';
+import {
+  DiagnosticReport,
+  GitHubConfig,
+  ImportFile,
+  ImportReport,
+  PluginToUIMessage,
+  SubliminalTokenExport,
+  UIToPluginMessage,
+} from '../types';
+import { loadConfig, loadSettings, saveConfig, saveSettings } from './lib/settings';
 import './styles/App.css';
 
-type Tab = 'github' | 'manual' | 'diagnostics';
+type Screen = 'start' | 'connect' | 'sync' | 'download' | 'import' | 'settings' | 'diagnostics';
+
+/** Which footer button each screen belongs to. */
+const FOOTER_FOR: Record<Screen, FooterTarget | null> = {
+  start: null,
+  connect: null,
+  sync: null,
+  download: 'download',
+  import: 'download',
+  settings: 'settings',
+  diagnostics: 'settings',
+};
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState<Tab>('github');
+  const [screen, setScreen] = useState<Screen>('start');
+  const [previous, setPrevious] = useState<Screen>('start');
+  const [config, setConfig] = useState<GitHubConfig>(() => ({ token: '', ...loadConfig() }));
+  const [settings, setSettings] = useState(loadSettings);
   const [tokens, setTokens] = useState<SubliminalTokenExport | null>(null);
   const [diagnostic, setDiagnostic] = useState<DiagnosticReport | null>(null);
+  const [importReport, setImportReport] = useState<ImportReport | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -29,6 +59,10 @@ export default function App() {
           setDiagnostic(msg.payload);
           setLoading(false);
           break;
+        case 'IMPORT_COMPLETE':
+          setImportReport(msg.payload);
+          setLoading(false);
+          break;
         case 'EXPORT_ERROR':
           setError(msg.message);
           setLoading(false);
@@ -40,66 +74,91 @@ export default function App() {
     return () => window.removeEventListener('message', handler);
   }, []);
 
-  const send = (type: 'EXTRACT_TOKENS' | 'RUN_DIAGNOSTIC') => {
+  const send = (message: UIToPluginMessage) => {
     setError(null);
     setLoading(true);
-    parent.postMessage({ pluginMessage: { type } }, '*');
+    parent.postMessage({ pluginMessage: message }, '*');
+  };
+
+  const go = (next: Screen) => {
+    setPrevious(screen);
+    setScreen(next);
+
+    // The Sync and Download screens always work from a fresh read, so variables edited since the
+    // last visit are never exported from a stale copy.
+    if (next === 'sync' || next === 'download') {
+      setTokens(null);
+      send({ type: 'EXTRACT_TOKENS' });
+    }
+  };
+
+  const handleFooter = (target: FooterTarget) => {
+    if (target === 'download') go('download');
+    else if (target === 'settings') go('settings');
+    else if (target === 'docs' && DOCS_URL) window.open(DOCS_URL, '_blank');
+  };
+
+  const connect = () => {
+    saveConfig(config);
+    go('sync');
   };
 
   return (
     <div className="app">
-      <header className="app-header">
-        <span className="app-logo">Subliminal Relay</span>
-      </header>
+      <main className="app-main">
+        {error && (
+          <div className="banner banner-error app-error" role="alert">
+            {error}
+          </div>
+        )}
 
-      <div className="tab-bar">
-        <button
-          className={`tab-btn${activeTab === 'github' ? ' active' : ''}`}
-          onClick={() => setActiveTab('github')}
-        >
-          GitHub Export
-        </button>
-        <button
-          className={`tab-btn${activeTab === 'manual' ? ' active' : ''}`}
-          onClick={() => setActiveTab('manual')}
-        >
-          Manual Export
-        </button>
-        <button
-          className={`tab-btn${activeTab === 'diagnostics' ? ' active' : ''}`}
-          onClick={() => setActiveTab('diagnostics')}
-        >
-          Diagnostics
-        </button>
-      </div>
+        {screen === 'start' && <GetStarted onConnect={() => go('connect')} onLocal={() => go('download')} />}
 
-      <main className="app-content">
-        {error && <div className="error-banner">{error}</div>}
+        {screen === 'connect' && <ConnectGitHub config={config} onChange={setConfig} onContinue={connect} />}
 
-        {activeTab === 'github' && (
-          <GitHubExport
-            tokens={tokens}
+        {screen === 'sync' && (
+          <SyncTokens config={config} tokens={tokens} loading={loading} syncEnabled={settings.githubSync} />
+        )}
+
+        {screen === 'download' && (
+          <DownloadTokens tokens={tokens} enabled={settings.localStorage} onImport={() => go('import')} />
+        )}
+
+        {screen === 'import' && (
+          <ImportTokens
             loading={loading}
-            onExtract={() => send('EXTRACT_TOKENS')}
+            report={importReport}
+            onReset={() => setImportReport(null)}
+            onImport={(files: ImportFile[]) => send({ type: 'IMPORT_TOKENS', files })}
           />
         )}
 
-        {activeTab === 'manual' && (
-          <ManualExport
-            tokens={tokens}
-            loading={loading}
-            onExtract={() => send('EXTRACT_TOKENS')}
+        {screen === 'settings' && (
+          <Settings
+            settings={settings}
+            connection={config}
+            onBack={() => setScreen(previous === 'settings' ? 'start' : previous)}
+            onConfirm={(next) => {
+              setSettings(next);
+              saveSettings(next);
+              setScreen(previous === 'settings' ? 'start' : previous);
+            }}
+            onAddSync={() => go('connect')}
+            onDiagnostics={() => setScreen('diagnostics')}
           />
         )}
 
-        {activeTab === 'diagnostics' && (
+        {screen === 'diagnostics' && (
           <Diagnostics
             report={diagnostic}
             loading={loading}
-            onRun={() => send('RUN_DIAGNOSTIC')}
+            onRun={() => send({ type: 'RUN_DIAGNOSTIC' })}
+            onBack={() => setScreen('settings')}
           />
         )}
       </main>
+
+      <Footer active={FOOTER_FOR[screen]} onNavigate={handleFooter} showDocs={!!DOCS_URL} />
     </div>
   );
 }

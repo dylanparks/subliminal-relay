@@ -60,6 +60,11 @@ module.exports = (env, argv) => ({
         test: /\.css$/,
         use: ['style-loader', 'css-loader'],
       },
+      {
+        // Figma serves the UI as one standalone document, so fonts must travel inside it.
+        test: /\.(woff2|svg)$/,
+        type: 'asset/inline',
+      },
     ],
   },
 

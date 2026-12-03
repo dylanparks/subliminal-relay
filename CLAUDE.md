@@ -50,6 +50,26 @@ collections came through with every mode — Global Values ×1, Intent Colors ×
 (`Subliminal Brand` / `Example Brand`), Responsive Typography ×3 — 336 / 193 / 14 / 65 variables
 respectively, no empty `$value`, no unsupported expressions.
 
+## UI redesign (uncommitted, 2026-12-02)
+
+The UI follows the Figma file "Subliminal Relay" (node `1:5436`): seven screens (Get started, Connect,
+Sync, Download, Import, Settings, plus Diagnostics reached from Settings), a 482 × 624 window and a
+footer (download / docs / settings). SDS tokens are a hand-copied `--sds-*` block at the top of
+`global.css` (values read from the Figma variables), not an SDS dependency; Manrope and Work Sans are
+bundled as inlined woff2 (`@fontsource-variable/*`). Controls are Relay-local, in `components/ui.tsx`.
+
+- **Verified:** `tsc` clean, build succeeds, every screen renders in a browser at 482 × 624 with a clean
+  console (token data faked through a posted message), layout metrics match the design, and
+  `importTokens` was run against a stubbed `figma` (collections, modes, same-collection and
+  cross-collection aliases, scopes, skip reporting).
+- **Not verified (needs Figma / network):** the zip import in real Figma, and GitHub sync. Sync now commits one
+  file per collection per mode through the Git data API (blobs → tree → commit → ref) and diffs counts against
+  the repo; it replaces the single-JSON push.
+- **Import skips composed colours** (alias + opacity): the Plugin API's write shape for them is undocumented.
+  They are listed in the import report, not approximated. Test the write shape in a scratch file before relying on it.
+- `src/ui/config.ts` holds DOCS_URL / PRIVACY_URL / TERMS_URL, all empty: links render inert until set.
+- Dropped from the old UI: "Copy Full Payload" and per-file downloads. Language has one option (English).
+
 ## Text styles (0.6.0)
 
 `text-styles.json` (in "Download All (.zip)") holds one `typography` token per Figma text style:

@@ -1,36 +1,110 @@
+/*
+ * Fonts. Figma loads the plugin UI as a standalone document and manifest networkAccess allows only
+ * api.github.com, so Manrope and Work Sans are bundled (latin subset, inlined by webpack) rather
+ * than fetched.
+ */
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url('@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2') format('woff2-variations');
+}
+
+@font-face {
+  font-family: 'Work Sans';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('@fontsource-variable/work-sans/files/work-sans-latin-wght-normal.woff2') format('woff2-variations');
+}
+
 *, *::before, *::after {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
 }
 
+/*
+ * Subliminal Design System tokens, dark mode, as used by the Relay design
+ * (Figma: Subliminal Relay, node 1:5436). Names follow SDS's generated `--sds-*` custom
+ * properties; values are read from the Figma variables bound in that design. Only what Relay
+ * uses is listed — if SDS renames a token, this is the one block to update.
+ */
 :root {
-  --color-bg: #0e0e0e;
-  --color-surface: #1a1a1a;
-  --color-surface-raised: #242424;
-  --color-border: #2e2e2e;
-  --color-text: #f0f0f0;
-  --color-text-muted: #888;
-  --color-accent: #6c63ff;
-  --color-accent-hover: #8078ff;
-  --color-success: #22c55e;
-  --color-error: #ef4444;
+  color-scheme: dark;
 
-  --radius: 8px;
-  --radius-sm: 4px;
-  --font: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', sans-serif;
-  --font-mono: 'SF Mono', 'Fira Code', monospace;
+  /* Neutral */
+  --sds-neutral-background-default: #040506;
+  --sds-neutral-background-subtle: #232b3b;
+  --sds-neutral-content-primary: #ffffff;
+  --sds-neutral-content-secondary: rgba(255, 255, 255, 0.8);
+  --sds-neutral-content-subtle: rgba(143, 159, 191, 0.6);
+  --sds-neutral-stroke-default: rgba(143, 159, 191, 0.3);
+
+  /* Interactive: primary (links, upload button) */
+  --sds-interactive-primary-filled-background-default: #7a8fff;
+  --sds-interactive-primary-filled-content-default: #040506;
+  --sds-interactive-primary-hollow-content-default: #7a8fff;
+
+  /* Interactive: secondary (the white call-to-action buttons) */
+  --sds-interactive-secondary-filled-background-default: #ffffff;
+  --sds-interactive-secondary-filled-content-default: #040506;
+  --sds-interactive-secondary-filled-background-disabled: rgba(255, 255, 255, 0.3);
+  --sds-interactive-secondary-filled-content-disabled: rgba(4, 5, 6, 0.8);
+  --sds-interactive-secondary-hollow-content-default: #ffffff;
+  --sds-interactive-secondary-hollow-stroke-default: rgba(255, 255, 255, 0.2);
+
+  /* Interactive: fields */
+  --sds-interactive-fields-background-default: rgba(35, 43, 59, 0.9);
+  --sds-interactive-fields-background-active: rgba(35, 43, 59, 0);
+  --sds-interactive-fields-stroke-default: rgba(143, 159, 191, 0);
+  --sds-interactive-fields-stroke-active: #8f9fbf;
+  --sds-interactive-fields-content-default: #ffffff;
+  --sds-interactive-fields-content-suggested: rgba(255, 255, 255, 0.7);
+
+  /* Status */
+  --sds-status-success-content-default: #43d08a;
+  --sds-status-success-background-default: #08361f;
+  --sds-status-error-content-default: #ec797f;
+  --sds-status-error-background-default: #590d11;
+
+  /* Shape */
+  --sds-shape-border-radius-xxsmall: 4px;
+  --sds-shape-border-radius-xsmall: 8px;
+  --sds-shape-border-radius-small: 10px;
+  --sds-shape-border-radius-medium: 12px;
+  --sds-shape-border-radius-large: 16px;
+  --sds-shape-border-radius-xlarge: 20px;
+  --sds-shape-border-radius-round: 999px;
+  --sds-shape-size-xsmall: 36px;
+  --sds-shape-size-small: 48px;
+  --sds-shape-size-medium: 56px;
+
+  /* Typography */
+  --sds-typography-font-family-title: 'Manrope', 'Segoe UI', sans-serif;
+  --sds-typography-font-family-subtitle: 'Manrope', 'Segoe UI', sans-serif;
+  --sds-typography-font-family-interactive: 'Manrope', 'Segoe UI', sans-serif;
+  --sds-typography-font-family-content: 'Work Sans', 'Segoe UI', sans-serif;
+  --font-mono: 'SF Mono', 'Fira Code', Consolas, monospace;
 }
 
 html, body {
-  background: var(--color-bg);
-  color: var(--color-text);
-  font-family: var(--font);
-  font-size: 13px;
-  line-height: 1.5;
+  background: var(--sds-neutral-background-default);
+  color: var(--sds-neutral-content-primary);
+  font-family: var(--sds-typography-font-family-content);
+  font-size: 14px;
+  line-height: 20px;
+  letter-spacing: -0.25px;
   height: 100%;
+  -webkit-font-smoothing: antialiased;
 }
 
 #root {
   height: 100%;
+}
+
+button {
+  font: inherit;
+  color: inherit;
 }

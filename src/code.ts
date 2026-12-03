@@ -24,13 +24,14 @@ import {
   VariableExpressionValue,
   VariableProbe,
 } from './types';
+import { importTokens } from './importTokens';
 
 const PLUGIN_VERSION = '0.6.0';
 
 /** How many of each discovered category the diagnostic dumps in full. */
 const PROBES_PER_CATEGORY = 4;
 
-figma.showUI(__html__, { width: 480, height: 580, title: 'Subliminal Relay' });
+figma.showUI(__html__, { width: 482, height: 624, title: 'Subliminal Relay' });
 
 figma.ui.onmessage = (msg: UIToPluginMessage) => {
   switch (msg.type) {
@@ -39,6 +40,12 @@ figma.ui.onmessage = (msg: UIToPluginMessage) => {
       break;
     case 'RUN_DIAGNOSTIC':
       run(runDiagnostic);
+      break;
+    case 'IMPORT_TOKENS':
+      run(async () => {
+        const payload = await importTokens(msg.files);
+        figma.ui.postMessage({ type: 'IMPORT_COMPLETE', payload });
+      });
       break;
     case 'CLOSE_PLUGIN':
       figma.closePlugin();
