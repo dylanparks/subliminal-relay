@@ -68,7 +68,8 @@ bundled as inlined woff2 (`@fontsource-variable/*`). Controls are Relay-local, i
 - **Import skips composed colours** (alias + opacity): the Plugin API's write shape for them is undocumented.
   They are listed in the import report, not approximated. Test the write shape in a scratch file before relying on it.
 - `src/ui/config.ts` holds DOCS_URL (empty: the docs links and button stay hidden until set), PRIVACY_URL and TERMS_URL.
-- Dropped from the old UI: "Copy Full Payload", per-file downloads, and the Local storage / Github sync switches. In Settings, the Syncing toggles choose the active profile (at most one on; none on pauses syncing). Language has one option (English).
+- Dropped from the old UI: "Copy Full Payload", per-file downloads, and the Local storage / Github sync switches. In Settings, the Syncing toggles choose the active profile (at most one on; none on pauses syncing). Language has one option (English). Each Syncing row has a ⋮ menu (`MoreMenu` in `ui.tsx`, a local port of the SDS action Menu) whose "Remove sync" deletes the profile and its saved token immediately.
+- **Motion.** Screens slide in by navigation direction (`direction` in `App.tsx`). Home plays a one-time intro (`.intro` in `App.css`): the R appears and broadcasts echo rings, the other two layers ripple out behind it, then the wordmark, buttons and terms line fade up. Settings → Reduced motion (default: the OS preference) sets `data-reduced-motion` on `<html>`, which zeroes every animation duration and delay. Animations are untested in real Figma.
 
 ## Text styles (0.6.0)
 

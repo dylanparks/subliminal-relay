@@ -61,6 +61,8 @@
   --sds-interactive-fields-stroke-default: rgba(143, 159, 191, 0);
   --sds-interactive-fields-stroke-active: #8f9fbf;
   --sds-interactive-fields-content-default: #ffffff;
+  --sds-interactive-fields-background-hover: rgba(255, 255, 255, 0.08);
+  --sds-neutral-background-elevated: #151a24;
   --sds-interactive-fields-content-suggested: rgba(255, 255, 255, 0.7);
 
   /* Status */

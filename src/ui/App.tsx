@@ -45,6 +45,9 @@ export default function App() {
   const [screen, setScreen] = useState<Screen>('start');
   // Screens the user came from, most recent last. Back pops it, so it always returns where they were.
   const [history, setHistory] = useState<Screen[]>([]);
+  // Which way the last navigation went, so the incoming screen slides in from that side. 'none' on
+  // load and for programmatic jumps (the boot straight to Sync), which shouldn't animate.
+  const [direction, setDirection] = useState<'forward' | 'back' | 'none'>('none');
   const [settings, setSettings] = useState(loadSettings);
   const [tokens, setTokens] = useState<SubliminalTokenExport | null>(null);
   const [diagnostic, setDiagnostic] = useState<DiagnosticReport | null>(null);
@@ -166,6 +169,11 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [storageReady, consentCurrent, booted]);
 
+  // The Reduced motion setting is read by the stylesheet, which switches animations off.
+  useEffect(() => {
+    document.documentElement.dataset.reducedMotion = String(settings.reducedMotion);
+  }, [settings.reducedMotion]);
+
   const accept = () => {
     const record: ConsentRecord = {
       terms: LEGAL_VERSIONS.terms,
@@ -178,6 +186,7 @@ export default function App() {
 
   const go = (next: Screen) => {
     if (next === screen) return;
+    setDirection('forward');
     setHistory((h) => [...h, screen]);
     setScreen(next);
 
@@ -191,6 +200,7 @@ export default function App() {
 
   const back = () => {
     const target = history[history.length - 1] ?? 'start';
+    setDirection('back');
     setHistory((h) => h.slice(0, -1));
     setScreen(target);
     // Coming back to a screen whose data was cleared by a visit elsewhere needs a fresh read.
@@ -281,6 +291,7 @@ export default function App() {
           </div>
         )}
 
+        <div key={screen} className={`screen-slot slide-${direction}`}>
         {screen === 'start' && (
           <GetStarted
             profiles={profiles}
@@ -335,7 +346,6 @@ export default function App() {
             settings={settings}
             profiles={profiles}
             activeId={activeId}
-            tokens={storedTokens}
             onBack={back}
             onConfirm={(next, nextActiveId) => {
               setSettings(next);
@@ -357,6 +367,7 @@ export default function App() {
             onBack={back}
           />
         )}
+        </div>
       </main>
 
       <Footer active={FOOTER_FOR[screen]} onNavigate={handleFooter} showDocs={!!DOCS_URL} />

@@ -5,6 +5,8 @@ export type SavedConfig = Omit<GitHubConfig, 'token'>;
 
 export interface RelaySettings {
   language: 'en';
+  /** Turns off transitions and animations. Starts from the OS "reduce motion" preference. */
+  reducedMotion: boolean;
 }
 
 const CONFIG_KEY = 'subliminal-relay-gh-config';
@@ -12,7 +14,15 @@ const SETTINGS_KEY = 'subliminal-relay-settings';
 /** Acceptance used to be a bare boolean here. It is now a versioned record in clientStorage. */
 const LEGACY_TERMS_KEY = 'subliminal-relay-terms';
 
-export const DEFAULT_SETTINGS: RelaySettings = { language: 'en' };
+function osPrefersReducedMotion(): boolean {
+  try {
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  } catch {
+    return false;
+  }
+}
+
+export const DEFAULT_SETTINGS: RelaySettings = { language: 'en', reducedMotion: false };
 
 function read<T>(key: string): Partial<T> {
   try {
@@ -46,7 +56,8 @@ export function takeLegacyRepo(): SavedConfig | null {
 }
 
 export function loadSettings(): RelaySettings {
-  return { ...DEFAULT_SETTINGS, ...read<RelaySettings>(SETTINGS_KEY) };
+  // Until the user chooses, follow the OS preference.
+  return { ...DEFAULT_SETTINGS, reducedMotion: osPrefersReducedMotion(), ...read<RelaySettings>(SETTINGS_KEY) };
 }
 
 export function saveSettings(settings: RelaySettings): void {

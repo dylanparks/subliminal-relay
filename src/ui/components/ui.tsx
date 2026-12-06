@@ -4,7 +4,8 @@
  * in the SDS React package would drag its build and peer dependencies into the bundle for ten
  * simple controls.
  */
-import React, { useId, useState } from 'react';
+import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 
 // ─── Icons ───────────────────────────────────────────────────────────────────
 
@@ -54,6 +55,15 @@ export const IconEyeOff = (p: IconProps) => (
     <path d="M10.7 5.1A10.6 10.6 0 0 1 12 5c6.4 0 10 7 10 7a17.7 17.7 0 0 1-2.9 3.9" />
     <path d="M6.6 6.6A17.4 17.4 0 0 0 2 12s3.6 7 10 7a10 10 0 0 0 5.4-1.6" />
     <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" /><path d="m3 3 18 18" />
+  </Svg>
+);
+export const IconMoreVertical = (p: IconProps) => (
+  <Svg {...p}><circle cx="12" cy="5" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="12" cy="19" r="1" /></Svg>
+);
+export const IconTrash = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M4 7h16" /><path d="M10 11v6" /><path d="M14 11v6" />
+    <path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12" /><path d="M9 7V4h6v3" />
   </Svg>
 );
 export const IconLink = (p: IconProps) => (
@@ -247,6 +257,124 @@ export function Toggle({
     >
       <span className="toggle-thumb" />
     </button>
+  );
+}
+
+// ─── Menu ────────────────────────────────────────────────────────────────────
+
+export interface MenuAction {
+  label: string;
+  icon?: React.ReactNode;
+  onSelect: () => void;
+}
+
+/**
+ * A "more actions" button that opens an action menu. Local port of the SDS Menu (type="action"):
+ * a floating list anchored to the button, closed by outside press, Escape, Tab or choosing an item,
+ * with arrow-key navigation. Portalled to <body> and positioned with `position: fixed`, so a
+ * scrolling parent can't clip it; it flips above the button when there's no room below.
+ */
+export function MoreMenu({ label, actions }: { label: string; actions: MenuAction[] }) {
+  const [open, setOpen] = useState(false);
+  const [pos, setPos] = useState<{ top: number; right: number } | null>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const list = useRef<HTMLUListElement>(null);
+
+  const close = (refocus = true) => {
+    setOpen(false);
+    setPos(null);
+    if (refocus) button.current?.focus();
+  };
+
+  // Place the menu under the button, right edges aligned, once its height is known.
+  useLayoutEffect(() => {
+    if (!open || !button.current || !list.current) return;
+    const b = button.current.getBoundingClientRect();
+    const h = list.current.offsetHeight;
+    const below = b.bottom + 4;
+    const top = below + h > window.innerHeight - 8 ? Math.max(8, b.top - 4 - h) : below;
+    setPos({ top, right: window.innerWidth - b.right });
+  }, [open]);
+
+  // The menu is visibility:hidden until placed, and hidden elements can't take focus.
+  useEffect(() => {
+    if (pos) list.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+  }, [pos]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: PointerEvent) => {
+      const t = e.target as Node;
+      if (!list.current?.contains(t) && !button.current?.contains(t)) close(false);
+    };
+    document.addEventListener('pointerdown', onDown);
+    return () => document.removeEventListener('pointerdown', onDown);
+  }, [open]);
+
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      close();
+    } else if (e.key === 'Tab') {
+      close(false);
+    } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      const items = Array.from(list.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []);
+      const i = items.indexOf(document.activeElement as HTMLElement);
+      const next = e.key === 'ArrowDown' ? (i + 1) % items.length : (i - 1 + items.length) % items.length;
+      items[next]?.focus();
+    }
+  };
+
+  return (
+    <>
+      <button
+        ref={button}
+        type="button"
+        className="icon-btn"
+        aria-label={label}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => (open ? close(false) : setOpen(true))}
+      >
+        <IconMoreVertical size={20} />
+      </button>
+      {open &&
+        createPortal(
+          <ul
+            ref={list}
+            role="menu"
+            aria-label={label}
+            className={`menu${pos ? ' menu-ready' : ''}`}
+            style={pos ? { top: pos.top, right: pos.right } : { top: 0, right: 0 }}
+            onKeyDown={onKeyDown}
+          >
+            {actions.map((a) => (
+              <li
+                key={a.label}
+                role="menuitem"
+                tabIndex={-1}
+                className="menu-item"
+                onClick={() => {
+                  close(false);
+                  a.onSelect();
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    close(false);
+                    a.onSelect();
+                  }
+                }}
+              >
+                {a.icon && <span className="menu-item-icon">{a.icon}</span>}
+                <span className="menu-item-label">{a.label}</span>
+              </li>
+            ))}
+          </ul>,
+          document.body,
+        )}
+    </>
   );
 }
 

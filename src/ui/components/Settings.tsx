@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { BackButton, Button, IconGithub, IconPlus, SelectField, Toggle } from './ui';
-import { Profile, StoredToken } from '../../types';
+import { BackButton, Button, IconGithub, IconPlus, IconTrash, MoreMenu, SelectField, Toggle } from './ui';
+import { Profile } from '../../types';
 import { RelaySettings } from '../lib/settings';
 import { profileName } from '../lib/profiles';
 
@@ -8,8 +8,6 @@ interface Props {
   settings: RelaySettings;
   profiles: Profile[];
   activeId: string | null;
-  /** Remembered tokens by profile id, for showing when each will be deleted. */
-  tokens: Record<string, StoredToken>;
   onBack: () => void;
   onConfirm: (settings: RelaySettings, activeId: string | null) => void;
   onAddSync: () => void;
@@ -21,7 +19,6 @@ export function Settings({
   settings,
   profiles,
   activeId,
-  tokens,
   onBack,
   onConfirm,
   onAddSync,
@@ -36,6 +33,12 @@ export function Settings({
   // leaves none, which pauses syncing until a profile is made active again.
   const setActive = (id: string, on: boolean) => setDraftActiveId(on ? id : draftActiveId === id ? null : draftActiveId);
 
+  // Removing deletes the profile and its saved token straight away (not held for "Confirm changes").
+  const remove = (id: string) => {
+    if (draftActiveId === id) setDraftActiveId(null);
+    onRemoveProfile(id);
+  };
+
   return (
     <div className="screen">
       <header className="screen-head screen-head-tight">
@@ -47,7 +50,7 @@ export function Settings({
         <section>
           <div className="section-head">
             <h2>Syncing</h2>
-            <Button variant="hollow" size="xsmall" icon={<IconPlus size={16} />} onClick={onAddSync}>
+            <Button variant="hollow" size="small" className="btn-add" iconLeft={<IconPlus size={20} />} onClick={onAddSync}>
               Add sync
             </Button>
           </div>
@@ -64,6 +67,10 @@ export function Settings({
                   </div>
                 </div>
                 <Toggle label={`Sync with ${p.owner}/${p.repo}`} checked={draftActiveId === p.id} onChange={(on) => setActive(p.id, on)} />
+                <MoreMenu
+                  label={`More actions for ${p.owner}/${p.repo}`}
+                  actions={[{ label: 'Remove sync', icon: <IconTrash size={20} />, onSelect: () => remove(p.id) }]}
+                />
               </div>
             ))}
           </div>
@@ -84,38 +91,25 @@ export function Settings({
               />
             </div>
             <div className="setting setting-inline">
+              <div className="setting-text">
+                <div className="setting-title">Reduced motion</div>
+                <div className="setting-sub">Turn off animations and transitions.</div>
+              </div>
+              <Toggle
+                label="Reduced motion"
+                checked={draft.reducedMotion}
+                onChange={(reducedMotion) => setDraft({ ...draft, reducedMotion })}
+              />
+            </div>
+            <div className="setting setting-inline">
               <div className="setting-title">Diagnostics</div>
-              <Button variant="hollow" size="xsmall" onClick={onDiagnostics}>
+              <Button variant="hollow" size="small" onClick={onDiagnostics}>
                 Open
               </Button>
             </div>
           </div>
         </section>
 
-        {profiles.length > 0 && (
-          <section>
-            <div className="section-head">
-              <h2>Saved on this device</h2>
-            </div>
-            <div className="setting-list">
-              {profiles.map((p) => (
-                <div className="setting" key={p.id}>
-                  <div className="setting-text">
-                    <div className="setting-title">{profileName(p)}</div>
-                    <div className="setting-sub">
-                      {tokens[p.id]
-                        ? `Token saved until ${new Date(tokens[p.id].expiresAt).toLocaleDateString()}.`
-                        : 'Token not saved.'}
-                    </div>
-                  </div>
-                  <Button variant="hollow" size="xsmall" onClick={() => onRemoveProfile(p.id)}>
-                    Remove
-                  </Button>
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
       </div>
 
       <div className="screen-actions">
