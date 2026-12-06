@@ -54,7 +54,8 @@ export interface VariableExpressionValue {
  */
 export interface ComposedColorValue {
   color: unknown;
-  opacity: number;
+  /** 0–100, or (since 2026-12) an alias to a FLOAT variable holding the 0–100 opacity. */
+  opacity: number | VariableAlias;
 }
 
 /**
@@ -76,7 +77,14 @@ export interface ComposedColor {
   colorArg:
     | { type: 'alias'; alias: { targetVariableName: string } | AliasData }
     | { type: 'color'; value: ColorValue };
-  opacityArg: { type: 'number'; value: number };
+  /**
+   * A literal opacity (0–100), or (since 2026-12, when the opacity is bound to a variable such as
+   * a Brand `Opacity/*` FLOAT) the alias to it. The alias always carries full `AliasData`: the
+   * consumer needs the collection, not just the name.
+   */
+  opacityArg:
+    | { type: 'number'; value: number }
+    | { type: 'alias'; alias: AliasData };
 }
 
 export interface DesignToken {

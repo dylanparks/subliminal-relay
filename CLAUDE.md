@@ -16,7 +16,8 @@ custom properties consumed by ~39 React components.**
 ## Current state (2026-11-11)
 
 `main` holds everything through 0.5.0 (merged 2026-11-11). Text-style export is **0.6.0**, on
-`claude/relay-text-styles`. The old March branch `figma-plugin-foundation` is superseded and unmerged
+`claude/relay-text-styles`. Opacity-alias export is **0.7.0** (2026-12-06), on
+`claude/opacity-alias-export`. The old March branch `figma-plugin-foundation` is superseded and unmerged
 (it dropped GitHub export; neither branch has a real plugin id in `manifest.json`).
 
 **Figma changed the composed-colour runtime format in 2026-11** (see "Two runtime shapes" below).
@@ -202,6 +203,22 @@ on that. If Figma moves it a third time, that function is the only place that ch
 shape is kept rather than replaced, so older files keep exporting.
 
 Any other `expressionFunction` is emitted with a `com.subliminal.unsupportedExpression` marker.
+
+### Third shape (2026-12): the opacity is itself a variable
+
+Since 2026-12 the opacity can be bound to a Brand `Opacity/*` FLOAT variable:
+
+```jsonc
+{ "color": { "type": "VARIABLE_ALIAS", "id": "VariableID:442:10918" },
+  "opacity": { "type": "VARIABLE_ALIAS", "id": "VariableID:563:41" } }
+```
+
+Relay ≤ 0.6.0 wrote `opacityArg: { type: 'number', value: 0 }` for this, silently zeroing every
+bound opacity. **0.7.0** exports `opacityArg: { type: 'alias', alias: AliasData }` (always the full
+form, even within one collection), resolves the alias for `$value`, follows it when building the
+variable index, and names the form in the Diagnostics verdict. A numeric opacity is still
+`{ type: 'number', value }`. Anything else gets a `com.subliminal.unreadableValue` marker.
+SDS emits Brand `Opacity/*` as `--sds-opacity-*` and mixes bound tokens through them.
 
 ### The sanity check: never pass an unknown object through
 

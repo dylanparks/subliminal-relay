@@ -327,7 +327,7 @@ a.link:hover,
 
 .intro .brand-mark {
   overflow: visible;
-  animation: intro-glow 800ms ease-out 1250ms both;
+  animation: intro-glow 700ms ease-out 100ms both;
 }
 
 .intro .mark-front,
@@ -337,26 +337,26 @@ a.link:hover,
 }
 
 .intro .mark-front {
-  animation: intro-pop 700ms cubic-bezier(0.2, 0.8, 0.2, 1.2) 300ms both;
+  animation: intro-pop 500ms cubic-bezier(0.2, 0.8, 0.2, 1.2) both;
 }
 
 .intro .mark-echo {
-  animation: intro-echo 900ms cubic-bezier(0.1, 0.6, 0.3, 1) both;
+  animation: intro-echo 800ms cubic-bezier(0.1, 0.6, 0.3, 1) both;
 }
 
-.intro .mark-echo-1 { animation-delay: 650ms; }
-.intro .mark-echo-2 { animation-delay: 900ms; }
+.intro .mark-echo-1 { animation-delay: 0ms; }
+.intro .mark-echo-2 { animation-delay: 150ms; }
 
 .intro .mark-mid {
-  animation: intro-ripple-mid 1000ms linear 700ms both;
+  animation: intro-ripple-mid 800ms linear 60ms both;
 }
 
 .intro .mark-back {
-  animation: intro-ripple-back 800ms cubic-bezier(0.2, 0.7, 0.2, 1) 900ms both;
+  animation: intro-ripple-back 600ms cubic-bezier(0.2, 0.7, 0.2, 1) 140ms both;
 }
 
 .intro .brand-lockup {
-  animation: intro-rise 450ms cubic-bezier(0.2, 0, 0, 1) 1150ms both;
+  animation: intro-rise 450ms cubic-bezier(0.2, 0, 0, 1) 80ms both;
 }
 
 .intro .start-actions > *,
@@ -364,17 +364,17 @@ a.link:hover,
   animation: intro-rise 450ms cubic-bezier(0.2, 0, 0, 1) both;
 }
 
-.intro .start-actions > :nth-child(1) { animation-delay: 1400ms; }
-.intro .start-actions > :nth-child(2) { animation-delay: 1500ms; }
-.intro .start-actions > :nth-child(3) { animation-delay: 1600ms; }
+.intro .start-actions > :nth-child(1) { animation-delay: 150ms; }
+.intro .start-actions > :nth-child(2) { animation-delay: 230ms; }
+.intro .start-actions > :nth-child(3) { animation-delay: 310ms; }
 /* With profiles, the cards stagger and the add button follows them. */
-.intro .profile-list > li:nth-child(1) { animation-delay: 1400ms; }
-.intro .profile-list > li:nth-child(2) { animation-delay: 1500ms; }
-.intro .profile-list > li:nth-child(n + 3) { animation-delay: 1600ms; }
-.intro .start-profiles > .btn-profile-add { animation-delay: 1700ms; }
+.intro .profile-list > li:nth-child(1) { animation-delay: 150ms; }
+.intro .profile-list > li:nth-child(2) { animation-delay: 230ms; }
+.intro .profile-list > li:nth-child(n + 3) { animation-delay: 310ms; }
+.intro .start-profiles > .btn-profile-add { animation-delay: 390ms; }
 
 .intro .start-terms {
-  animation: intro-fade 500ms ease-out 1800ms both;
+  animation: intro-fade 400ms ease-out 450ms both;
 }
 
 @keyframes intro-pop {
@@ -385,8 +385,8 @@ a.link:hover,
 
 /* A ring leaves the R, grows and fades, like a pulse going out. */
 @keyframes intro-echo {
-  0% { opacity: 0; transform: scale(1); }
-  12% { opacity: 0.7; transform: scale(1.06); }
+  0% { opacity: 0; transform: scale(0.8); }
+  15% { opacity: 0.7; transform: scale(1); }
   100% { opacity: 0; transform: scale(1.6); }
 }
 
