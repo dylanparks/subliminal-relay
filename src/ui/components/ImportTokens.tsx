@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { ImportFile, ImportReport } from '../../types';
-import { Button, ExternalLink, IconUpload } from './ui';
+import { BackButton, Button, ExternalLink, IconUpload } from './ui';
 import { DOCS_URL } from '../config';
 import { copyToClipboard } from '../lib/clipboard';
 import { json, readZip } from '../lib/tokenFiles';
@@ -11,11 +11,12 @@ interface Props {
   onImport: (files: ImportFile[]) => void;
   /** Called when the user picks a new archive, so a previous report doesn't linger. */
   onReset: () => void;
+  onBack: () => void;
 }
 
 const SHOWN = 6;
 
-export function ImportTokens({ loading, report, onImport, onReset }: Props) {
+export function ImportTokens({ loading, report, onImport, onReset, onBack }: Props) {
   const input = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
   const [picked, setPicked] = useState<{ name: string; files: ImportFile[]; ignored: string[] } | null>(null);
@@ -55,7 +56,8 @@ export function ImportTokens({ loading, report, onImport, onReset }: Props) {
 
   return (
     <div className="screen">
-      <header className="screen-head">
+      <header className="screen-head screen-head-tight">
+        <BackButton onClick={onBack} />
         <h1>Import tokens</h1>
         <p>Add your own zip packaged SDS tokens to automatically be synced as SDS Figma variables.</p>
         {DOCS_URL && <ExternalLink href={DOCS_URL}>How it works</ExternalLink>}

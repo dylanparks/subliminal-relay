@@ -235,16 +235,66 @@ export interface ImportReport {
   skipped: ImportSkip[];
 }
 
+// ─── Device storage ─────────────────────────────────────────────────────────
+
+/** A GitHub token the user chose to remember. Lives in `figma.clientStorage`, on this device only. */
+export interface StoredToken {
+  token: string;
+  savedAt: number;
+  /** Epoch ms. An expired token is deleted when the plugin next loads. */
+  expiresAt: number;
+}
+
+/**
+ * A saved sync target: one repository, branch and folder. Holds no secret. The token for a profile
+ * is kept separately (see `StoredToken`), and only when `remember` was ticked for it.
+ */
+export interface Profile {
+  id: string;
+  owner: string;
+  repo: string;
+  branch: string;
+  filePath: string;
+  /** The user opted in to keeping this profile's token on the device. Never pre-ticked for a new profile. */
+  remember: boolean;
+}
+
+export interface ProfilesState {
+  activeId: string | null;
+  profiles: Profile[];
+}
+
+/** Which versions of the legal documents the user accepted, and when. Kept on this device only. */
+export interface ConsentRecord {
+  terms: string;
+  privacy: string;
+  acceptedAt: string;
+}
+
 // ─── Plugin messages ────────────────────────────────────────────────────────
 
 export type PluginToUIMessage =
   | { type: 'TOKENS_EXTRACTED'; payload: SubliminalTokenExport }
   | { type: 'DIAGNOSTIC_COMPLETE'; payload: DiagnosticReport }
   | { type: 'IMPORT_COMPLETE'; payload: ImportReport }
+  | {
+      type: 'STORAGE_LOADED';
+      profiles: ProfilesState | null;
+      /** Remembered tokens that are still valid, by profile id. */
+      tokens: Record<string, StoredToken>;
+      /** Profiles whose remembered token expired and was deleted on this load. */
+      expiredIds: string[];
+      consent: ConsentRecord | null;
+    }
   | { type: 'EXPORT_ERROR'; message: string };
 
 export type UIToPluginMessage =
   | { type: 'EXTRACT_TOKENS' }
   | { type: 'RUN_DIAGNOSTIC' }
   | { type: 'IMPORT_TOKENS'; files: ImportFile[] }
+  | { type: 'STORAGE_LOAD' }
+  | { type: 'STORAGE_SET_PROFILES'; state: ProfilesState }
+  | { type: 'STORAGE_SET_TOKEN'; profileId: string; record: StoredToken }
+  | { type: 'STORAGE_CLEAR_TOKEN'; profileId: string }
+  | { type: 'STORAGE_SET_CONSENT'; record: ConsentRecord }
   | { type: 'CLOSE_PLUGIN' };

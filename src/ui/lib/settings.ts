@@ -4,18 +4,15 @@ import { GitHubConfig } from '../../types';
 export type SavedConfig = Omit<GitHubConfig, 'token'>;
 
 export interface RelaySettings {
-  /** Local download / import are available. */
-  localStorage: boolean;
-  /** "Sync changes" pushes to the connected repository. */
-  githubSync: boolean;
   language: 'en';
 }
 
 const CONFIG_KEY = 'subliminal-relay-gh-config';
 const SETTINGS_KEY = 'subliminal-relay-settings';
-const TERMS_KEY = 'subliminal-relay-terms';
+/** Acceptance used to be a bare boolean here. It is now a versioned record in clientStorage. */
+const LEGACY_TERMS_KEY = 'subliminal-relay-terms';
 
-export const DEFAULT_SETTINGS: RelaySettings = { localStorage: true, githubSync: true, language: 'en' };
+export const DEFAULT_SETTINGS: RelaySettings = { language: 'en' };
 
 function read<T>(key: string): Partial<T> {
   try {
@@ -26,35 +23,25 @@ function read<T>(key: string): Partial<T> {
 }
 
 /**
- * A Personal Access Token is a credential: persisting it left it in plain text on disk, readable
- * by anything that can read the plugin's storage. It lives in memory for the session, and any
- * token an earlier version saved is erased on load.
+ * Before profiles, the one repository was kept in this iframe's `localStorage`, and before 0.6.0 so
+ * was its token. Returns that repository (never a token) once, and erases the old entry, so it can be
+ * migrated into a profile.
  */
-export function loadConfig(): SavedConfig {
-  const stored = read<GitHubConfig>(CONFIG_KEY);
-  if ('token' in stored) {
-    delete stored.token;
-    try {
-      localStorage.setItem(CONFIG_KEY, JSON.stringify(stored));
-    } catch {
-      /* storage unavailable — nothing to erase either */
-    }
-  }
-  return {
-    owner: stored.owner || '',
-    repo: stored.repo || '',
-    branch: stored.branch || 'main',
-    // Older versions pushed a single file at this path; it is now the folder the files go in.
-    filePath: stored.filePath ? stored.filePath.replace(/\/?[^/]*\.json$/, '') : 'tokens',
-  };
-}
-
-export function saveConfig(config: GitHubConfig): void {
-  const { token: _token, ...persistable } = config;
+export function takeLegacyRepo(): SavedConfig | null {
   try {
-    localStorage.setItem(CONFIG_KEY, JSON.stringify(persistable));
+    localStorage.removeItem(LEGACY_TERMS_KEY);
+    const stored = read<GitHubConfig>(CONFIG_KEY);
+    localStorage.removeItem(CONFIG_KEY);
+    if (!stored.owner || !stored.repo) return null;
+    return {
+      owner: stored.owner,
+      repo: stored.repo,
+      branch: stored.branch || 'main',
+      // Older versions pushed a single file at this path; it is now the folder the files go in.
+      filePath: stored.filePath ? stored.filePath.replace(/\/?[^/]*\.json$/, '') : 'tokens',
+    };
   } catch {
-    /* storage unavailable */
+    return null;
   }
 }
 
@@ -65,16 +52,6 @@ export function loadSettings(): RelaySettings {
 export function saveSettings(settings: RelaySettings): void {
   try {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
-  } catch {
-    /* storage unavailable */
-  }
-}
-
-export const loadTermsAccepted = (): boolean => read<{ accepted: boolean }>(TERMS_KEY).accepted === true;
-
-export function saveTermsAccepted(): void {
-  try {
-    localStorage.setItem(TERMS_KEY, JSON.stringify({ accepted: true }));
   } catch {
     /* storage unavailable */
   }

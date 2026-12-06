@@ -70,7 +70,7 @@ h2 {
 }
 
 .screen-head-tight {
-  gap: 12px;
+  gap: 4px;
 }
 
 .link,
@@ -237,6 +237,7 @@ a.link:hover,
 }
 
 .btn.back {
+  margin-bottom: 8px;
   gap: 6px;
   min-height: 20px;
   font-size: 12px;
@@ -320,9 +321,18 @@ a.link:hover,
   gap: 8px;
 }
 
-.form-row .field {
+.form-row .field-wrap {
   flex: 1;
   min-width: 0;
+}
+
+.field-message {
+  margin-top: 6px;
+  padding: 0 4px;
+  font-size: 12px;
+  line-height: 18px;
+  letter-spacing: 0;
+  color: var(--sds-neutral-content-subtle);
 }
 
 .field {
@@ -449,26 +459,27 @@ a.link:hover,
   width: 40px;
   height: 24px;
   padding: 0;
-  border: none;
+  border: 2px solid rgba(143, 159, 191, 0.4);
   border-radius: var(--sds-shape-border-radius-round);
-  background: rgba(143, 159, 191, 0.3);
+  background: rgba(143, 159, 191, 0.12);
   cursor: pointer;
-  transition: background 0.15s;
+  transition: background 0.15s, border-color 0.15s;
 }
 
 .toggle-thumb {
   position: absolute;
-  top: 4px;
-  left: 4px;
+  top: 2px;
+  left: 2px;
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.7);
+  background: rgba(143, 159, 191, 0.7);
   transition: transform 0.15s, background 0.15s;
 }
 
 .toggle.is-on {
   background: var(--sds-interactive-secondary-filled-background-default);
+  border-color: var(--sds-interactive-secondary-filled-background-default);
 }
 
 .toggle.is-on .toggle-thumb {
@@ -844,4 +855,176 @@ a.link:hover,
 
 .footer-btn:focus-visible {
   outline: 2px solid var(--sds-interactive-primary-filled-background-default);
+}
+
+/* ─── Consent overlay ─────────────────────────────────────────────────────── */
+
+.consent {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 40px 24px 24px;
+  background: var(--sds-neutral-background-default);
+}
+
+.consent-mark {
+  width: 56px;
+  height: auto;
+  flex-shrink: 0;
+}
+
+.consent-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.consent-body > p {
+  color: var(--sds-neutral-content-secondary);
+}
+
+.consent-docs {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+}
+
+.consent-docs li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 0;
+  border-top: 1px solid var(--sds-neutral-stroke-default);
+}
+
+.consent-docs li:last-child {
+  border-bottom: 1px solid var(--sds-neutral-stroke-default);
+}
+
+.consent-docs .link {
+  font-size: 16px;
+}
+
+.consent-tag {
+  padding: 2px 6px;
+  border-radius: var(--sds-shape-border-radius-xxsmall);
+  background: var(--sds-interactive-primary-filled-background-default);
+  color: var(--sds-interactive-primary-filled-content-default);
+  font-family: var(--sds-typography-font-family-interactive);
+  font-weight: 800;
+  font-size: 11px;
+  line-height: 14px;
+  letter-spacing: 0;
+}
+
+.consent-date {
+  margin-left: auto;
+  font-size: 12px;
+  letter-spacing: 0;
+  color: var(--sds-neutral-content-subtle);
+}
+
+.consent-checks {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* ─── Profiles (home) ─────────────────────────────────────────────────────── */
+
+.start-profiles {
+  gap: 16px;
+}
+
+.profile-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.profile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 58px;
+  padding: 8px 12px;
+  border: 2px solid var(--sds-interactive-secondary-hollow-stroke-default);
+  border-radius: var(--sds-shape-border-radius-medium);
+  color: var(--sds-neutral-content-primary);
+}
+
+.profile.is-active {
+  border-color: rgba(255, 255, 255, 0.3);
+}
+
+.profile > svg {
+  flex-shrink: 0;
+}
+
+.profile-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.profile-name {
+  font-family: var(--sds-typography-font-family-subtitle);
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 20px;
+  letter-spacing: -0.25px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.profile-branch {
+  font-size: 12px;
+  line-height: 18px;
+  letter-spacing: 0;
+  color: var(--sds-neutral-content-secondary);
+}
+
+.btn-small {
+  height: var(--sds-shape-size-xsmall);
+  padding: 0 14px;
+  border-radius: var(--sds-shape-border-radius-xsmall);
+  font-size: 14px;
+  line-height: 20px;
+  letter-spacing: -0.25px;
+}
+
+.btn-profile-add {
+  align-self: center;
+  gap: 8px;
+  height: auto;
+  padding: 0;
+  font-size: 16px;
+  line-height: 24px;
+  letter-spacing: -0.5px;
+}
+
+/* Settings rows that lead with the GitHub mark (the Syncing list). */
+.setting-profile {
+  gap: 8px;
+}
+
+.setting-profile > svg {
+  flex-shrink: 0;
+  align-self: flex-start;
+}
+
+.setting-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.setting-sub {
+  word-break: break-word;
 }

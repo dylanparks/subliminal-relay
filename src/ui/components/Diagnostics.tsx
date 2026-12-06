@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { DiagnosticReport } from '../../types';
 import { copyToClipboard } from '../lib/clipboard';
-import { Button, IconArrowLeft, Scroll } from './ui';
+import { BackButton, Button, Scroll } from './ui';
 
 interface Props {
   report: DiagnosticReport | null;
@@ -29,10 +29,7 @@ export function Diagnostics({ report, loading, onRun, onBack }: Props) {
   return (
     <div className="screen">
       <header className="screen-head screen-head-tight">
-        <Button variant="text" size="xsmall" className="back" onClick={onBack}>
-          <IconArrowLeft size={16} />
-          Back
-        </Button>
+        <BackButton onClick={onBack} />
         <h1>Diagnostics</h1>
         <p>
           Inspects the raw value shapes the Plugin API returns for this file’s variables — including

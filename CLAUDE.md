@@ -67,8 +67,8 @@ bundled as inlined woff2 (`@fontsource-variable/*`). Controls are Relay-local, i
   the repo; it replaces the single-JSON push.
 - **Import skips composed colours** (alias + opacity): the Plugin API's write shape for them is undocumented.
   They are listed in the import report, not approximated. Test the write shape in a scratch file before relying on it.
-- `src/ui/config.ts` holds DOCS_URL / PRIVACY_URL / TERMS_URL, all empty: links render inert until set.
-- Dropped from the old UI: "Copy Full Payload" and per-file downloads. Language has one option (English).
+- `src/ui/config.ts` holds DOCS_URL (empty: the docs links and button stay hidden until set), PRIVACY_URL and TERMS_URL.
+- Dropped from the old UI: "Copy Full Payload", per-file downloads, and the Local storage / Github sync switches. In Settings, the Syncing toggles choose the active profile (at most one on; none on pauses syncing). Language has one option (English).
 
 ## Text styles (0.6.0)
 
@@ -88,10 +88,22 @@ verified: the zip entry and the plugin UI run inside Figma (typecheck and bundle
 
 ## Security notes
 
-- **The GitHub token is never persisted** (since 0.6.0). It was saved in plain text in the plugin's
-  `localStorage`; it now lives in React state, and an old saved token is erased on load. Owner, repo,
-  branch and path are still remembered. Recommend a fine-grained token on one repository with
-  Contents read/write.
+- **The GitHub token is persisted only if the user opts in, per profile.** A *profile* is one saved
+  repo/branch/folder (`relay.profiles` in `figma.clientStorage`, no secret; home lists them, the active one
+  shows Sync or Reconnect, the rest Make active). Default: the token lives in React state only (never in the
+  iframe's `localStorage`, where 0.5 and earlier left it in plain text). Ticking "Remember" on Connect /
+  Reconnect writes it to `relay.tokens[profileId]` in `figma.clientStorage` (per user, per plugin, this
+  device only, still plain text) for `TOKEN_TTL_DAYS` (30). Expired tokens are deleted on load; Settings →
+  Profiles → Remove deletes a profile and its token. The box is never pre-ticked for a new profile, only for
+  one the user already opted in for (`Profile.remember`). A repo saved by an older version is migrated into a
+  profile once (`takeLegacyRepo`). Recommend a fine-grained token on one repository with Contents read/write.
+- **Consent gate.** `LEGAL_VERSIONS` in `src/ui/config.ts` names the version of the Terms and Privacy Policy
+  this build was released against. A user whose saved acceptance (clientStorage `relay.consent`) doesn't match
+  both sees a full-screen, non-dismissable `ConsentOverlay` before anything else mounts (so no GitHub call can
+  run); there are two unticked boxes (Privacy Policy *read*, Terms *agreed*), and Decline closes the plugin.
+  **To publish a policy change: update the website, then bump the matching version here and ship a release.**
+  Users only see the overlay after they update the plugin; a runtime version check would need the site's
+  domain in `networkAccess`. `PRIVACY_URL` / `TERMS_URL` point at subliminaldesignsystem.com/privacy and /terms; keep `LEGAL_VERSIONS` equal to each page's effective date.
 - `manifest.json`'s `networkAccess` allows only `https://api.github.com`. Keep it that narrow.
 
 ## ⚠️ This scaffold was never actually working — verify, don't assume

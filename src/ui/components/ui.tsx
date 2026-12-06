@@ -62,6 +62,14 @@ export const IconLink = (p: IconProps) => (
     <path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1" />
   </Svg>
 );
+/** The GitHub mark. Filled, so it doesn't use the stroked <Svg> wrapper. */
+export function IconGithub({ size = 20 }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+      <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8Z" />
+    </svg>
+  );
+}
 export const IconArrowLeft = (p: IconProps) => (
   <Svg {...p}><path d="M19 12H5" /><path d="m11 6-6 6 6 6" /></Svg>
 );
@@ -96,8 +104,10 @@ export function RelayMark({ size = 171 }: { size?: number }) {
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   /** `filled` is the white call-to-action, `hollow` the outlined one, `text` the bare link-style one. */
   variant?: 'filled' | 'hollow' | 'text' | 'primary';
-  size?: 'medium' | 'xsmall';
+  size?: 'medium' | 'small' | 'xsmall';
   icon?: React.ReactNode;
+  /** Icon before the label (the design puts it first on the home buttons). */
+  iconLeft?: React.ReactNode;
   block?: boolean;
 }
 
@@ -105,6 +115,7 @@ export function Button({
   variant = 'filled',
   size = 'medium',
   icon,
+  iconLeft,
   block,
   className = '',
   children,
@@ -117,9 +128,20 @@ export function Button({
       className={`btn btn-${variant} btn-${size}${block ? ' btn-block' : ''} ${className}`}
       {...rest}
     >
+      {iconLeft}
       {children}
       {icon}
     </button>
+  );
+}
+
+/** The "← Back" control at the top of every screen except the home screen. */
+export function BackButton({ onClick }: { onClick: () => void }) {
+  return (
+    <Button variant="text" size="xsmall" className="back" onClick={onClick}>
+      <IconArrowLeft size={16} />
+      Back
+    </Button>
   );
 }
 
@@ -145,39 +167,44 @@ interface TextFieldProps {
   type?: 'text' | 'password';
   autoFocus?: boolean;
   spellCheck?: boolean;
+  /** Helper text under the field. */
+  message?: React.ReactNode;
 }
 
 /** Filled field with a floating label. A password field gets a show/hide toggle. */
-export function TextField({ label, value, onChange, type = 'text', autoFocus, spellCheck = false }: TextFieldProps) {
+export function TextField({ label, value, onChange, type = 'text', autoFocus, spellCheck = false, message }: TextFieldProps) {
   const id = useId();
   const [focused, setFocused] = useState(false);
   const [revealed, setRevealed] = useState(false);
   const isPassword = type === 'password';
 
   return (
-    <div className={`field${focused ? ' is-active' : ''}${focused || value ? ' is-raised' : ''}`}>
-      <label htmlFor={id}>{label}</label>
-      <input
-        id={id}
-        type={isPassword && !revealed ? 'password' : 'text'}
-        value={value}
-        autoFocus={autoFocus}
-        spellCheck={spellCheck}
-        autoComplete="off"
-        onChange={(e) => onChange(e.target.value)}
-        onFocus={() => setFocused(true)}
-        onBlur={() => setFocused(false)}
-      />
-      {isPassword && (
-        <button
-          type="button"
-          className="field-affix"
-          aria-label={revealed ? 'Hide' : 'Show'}
-          onClick={() => setRevealed((r) => !r)}
-        >
-          {revealed ? <IconEyeOff /> : <IconEye />}
-        </button>
-      )}
+    <div className="field-wrap">
+      <div className={`field${focused ? ' is-active' : ''}${focused || value ? ' is-raised' : ''}`}>
+        <label htmlFor={id}>{label}</label>
+        <input
+          id={id}
+          type={isPassword && !revealed ? 'password' : 'text'}
+          value={value}
+          autoFocus={autoFocus}
+          spellCheck={spellCheck}
+          autoComplete="off"
+          onChange={(e) => onChange(e.target.value)}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+        />
+        {isPassword && (
+          <button
+            type="button"
+            className="field-affix"
+            aria-label={revealed ? 'Hide' : 'Show'}
+            onClick={() => setRevealed((r) => !r)}
+          >
+            {revealed ? <IconEyeOff /> : <IconEye />}
+          </button>
+        )}
+      </div>
+      {message && <p className="field-message">{message}</p>}
     </div>
   );
 }
