@@ -29,7 +29,7 @@ import {
 } from './types';
 import { importTokens } from './importTokens';
 
-const PLUGIN_VERSION = '0.6.0';
+const PLUGIN_VERSION = '0.7.0';
 
 /** How many of each discovered category the diagnostic dumps in full. */
 const PROBES_PER_CATEGORY = 4;
