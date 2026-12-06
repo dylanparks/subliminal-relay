@@ -104,7 +104,13 @@ verified: the zip entry and the plugin UI run inside Figma (typecheck and bundle
   run); there are two unticked boxes (Privacy Policy *read*, Terms *agreed*), and Decline closes the plugin.
   **To publish a policy change: update the website, then bump the matching version here and ship a release.**
   Users only see the overlay after they update the plugin; a runtime version check would need the site's
-  domain in `networkAccess`. `PRIVACY_URL` / `TERMS_URL` point at subliminaldesignsystem.com/privacy and /terms; keep `LEGAL_VERSIONS` equal to each page's effective date.
+  domain in `networkAccess`. `PRIVACY_URL` / `TERMS_URL` point at subliminaldesignsystem.com/privacy and /terms. Those pages are shared
+  with the rest of Subliminal and have a Relay section (`#relay-figma-plugin`; keep that id stable). **Bump
+  `LEGAL_VERSIONS` only when a change affects Relay users** (the Relay sections, or what Relay collects or
+  what they agree to), not for every edit to the page, or users are asked to re-accept for nothing. So it is
+  the date Relay's part last changed and may be earlier than the page's "Updated" date; the consent screen
+  labels it "Relay terms last changed". The text says Relay keeps a remembered token for 30 days: if
+  `TOKEN_TTL_DAYS` changes, update both pages too.
 - `manifest.json`'s `networkAccess` allows only `https://api.github.com`. Keep it that narrow.
 
 ## ⚠️ This scaffold was never actually working — verify, don't assume
