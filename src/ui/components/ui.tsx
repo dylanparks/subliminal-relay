@@ -4,7 +4,8 @@
  * in the SDS React package would drag its build and peer dependencies into the bundle for ten
  * simple controls.
  */
-import React, { useId, useState } from 'react';
+import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 
 // ─── Icons ───────────────────────────────────────────────────────────────────
 
@@ -56,12 +57,29 @@ export const IconEyeOff = (p: IconProps) => (
     <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" /><path d="m3 3 18 18" />
   </Svg>
 );
+export const IconMoreVertical = (p: IconProps) => (
+  <Svg {...p}><circle cx="12" cy="5" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="12" cy="19" r="1" /></Svg>
+);
+export const IconTrash = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M4 7h16" /><path d="M10 11v6" /><path d="M14 11v6" />
+    <path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12" /><path d="M9 7V4h6v3" />
+  </Svg>
+);
 export const IconLink = (p: IconProps) => (
   <Svg {...p}>
     <path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1" />
     <path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1" />
   </Svg>
 );
+/** The GitHub mark. Filled, so it doesn't use the stroked <Svg> wrapper. */
+export function IconGithub({ size = 20 }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+      <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8Z" />
+    </svg>
+  );
+}
 export const IconArrowLeft = (p: IconProps) => (
   <Svg {...p}><path d="M19 12H5" /><path d="m11 6-6 6 6 6" /></Svg>
 );
@@ -96,8 +114,10 @@ export function RelayMark({ size = 171 }: { size?: number }) {
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   /** `filled` is the white call-to-action, `hollow` the outlined one, `text` the bare link-style one. */
   variant?: 'filled' | 'hollow' | 'text' | 'primary';
-  size?: 'medium' | 'xsmall';
+  size?: 'medium' | 'small' | 'xsmall';
   icon?: React.ReactNode;
+  /** Icon before the label (the design puts it first on the home buttons). */
+  iconLeft?: React.ReactNode;
   block?: boolean;
 }
 
@@ -105,6 +125,7 @@ export function Button({
   variant = 'filled',
   size = 'medium',
   icon,
+  iconLeft,
   block,
   className = '',
   children,
@@ -117,9 +138,20 @@ export function Button({
       className={`btn btn-${variant} btn-${size}${block ? ' btn-block' : ''} ${className}`}
       {...rest}
     >
+      {iconLeft}
       {children}
       {icon}
     </button>
+  );
+}
+
+/** The "← Back" control at the top of every screen except the home screen. */
+export function BackButton({ onClick }: { onClick: () => void }) {
+  return (
+    <Button variant="text" size="xsmall" className="back" onClick={onClick}>
+      <IconArrowLeft size={16} />
+      Back
+    </Button>
   );
 }
 
@@ -145,39 +177,44 @@ interface TextFieldProps {
   type?: 'text' | 'password';
   autoFocus?: boolean;
   spellCheck?: boolean;
+  /** Helper text under the field. */
+  message?: React.ReactNode;
 }
 
 /** Filled field with a floating label. A password field gets a show/hide toggle. */
-export function TextField({ label, value, onChange, type = 'text', autoFocus, spellCheck = false }: TextFieldProps) {
+export function TextField({ label, value, onChange, type = 'text', autoFocus, spellCheck = false, message }: TextFieldProps) {
   const id = useId();
   const [focused, setFocused] = useState(false);
   const [revealed, setRevealed] = useState(false);
   const isPassword = type === 'password';
 
   return (
-    <div className={`field${focused ? ' is-active' : ''}${focused || value ? ' is-raised' : ''}`}>
-      <label htmlFor={id}>{label}</label>
-      <input
-        id={id}
-        type={isPassword && !revealed ? 'password' : 'text'}
-        value={value}
-        autoFocus={autoFocus}
-        spellCheck={spellCheck}
-        autoComplete="off"
-        onChange={(e) => onChange(e.target.value)}
-        onFocus={() => setFocused(true)}
-        onBlur={() => setFocused(false)}
-      />
-      {isPassword && (
-        <button
-          type="button"
-          className="field-affix"
-          aria-label={revealed ? 'Hide' : 'Show'}
-          onClick={() => setRevealed((r) => !r)}
-        >
-          {revealed ? <IconEyeOff /> : <IconEye />}
-        </button>
-      )}
+    <div className="field-wrap">
+      <div className={`field${focused ? ' is-active' : ''}${focused || value ? ' is-raised' : ''}`}>
+        <label htmlFor={id}>{label}</label>
+        <input
+          id={id}
+          type={isPassword && !revealed ? 'password' : 'text'}
+          value={value}
+          autoFocus={autoFocus}
+          spellCheck={spellCheck}
+          autoComplete="off"
+          onChange={(e) => onChange(e.target.value)}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+        />
+        {isPassword && (
+          <button
+            type="button"
+            className="field-affix"
+            aria-label={revealed ? 'Hide' : 'Show'}
+            onClick={() => setRevealed((r) => !r)}
+          >
+            {revealed ? <IconEyeOff /> : <IconEye />}
+          </button>
+        )}
+      </div>
+      {message && <p className="field-message">{message}</p>}
     </div>
   );
 }
@@ -220,6 +257,124 @@ export function Toggle({
     >
       <span className="toggle-thumb" />
     </button>
+  );
+}
+
+// ─── Menu ────────────────────────────────────────────────────────────────────
+
+export interface MenuAction {
+  label: string;
+  icon?: React.ReactNode;
+  onSelect: () => void;
+}
+
+/**
+ * A "more actions" button that opens an action menu. Local port of the SDS Menu (type="action"):
+ * a floating list anchored to the button, closed by outside press, Escape, Tab or choosing an item,
+ * with arrow-key navigation. Portalled to <body> and positioned with `position: fixed`, so a
+ * scrolling parent can't clip it; it flips above the button when there's no room below.
+ */
+export function MoreMenu({ label, actions }: { label: string; actions: MenuAction[] }) {
+  const [open, setOpen] = useState(false);
+  const [pos, setPos] = useState<{ top: number; right: number } | null>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const list = useRef<HTMLUListElement>(null);
+
+  const close = (refocus = true) => {
+    setOpen(false);
+    setPos(null);
+    if (refocus) button.current?.focus();
+  };
+
+  // Place the menu under the button, right edges aligned, once its height is known.
+  useLayoutEffect(() => {
+    if (!open || !button.current || !list.current) return;
+    const b = button.current.getBoundingClientRect();
+    const h = list.current.offsetHeight;
+    const below = b.bottom + 4;
+    const top = below + h > window.innerHeight - 8 ? Math.max(8, b.top - 4 - h) : below;
+    setPos({ top, right: window.innerWidth - b.right });
+  }, [open]);
+
+  // The menu is visibility:hidden until placed, and hidden elements can't take focus.
+  useEffect(() => {
+    if (pos) list.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+  }, [pos]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: PointerEvent) => {
+      const t = e.target as Node;
+      if (!list.current?.contains(t) && !button.current?.contains(t)) close(false);
+    };
+    document.addEventListener('pointerdown', onDown);
+    return () => document.removeEventListener('pointerdown', onDown);
+  }, [open]);
+
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      close();
+    } else if (e.key === 'Tab') {
+      close(false);
+    } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      const items = Array.from(list.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []);
+      const i = items.indexOf(document.activeElement as HTMLElement);
+      const next = e.key === 'ArrowDown' ? (i + 1) % items.length : (i - 1 + items.length) % items.length;
+      items[next]?.focus();
+    }
+  };
+
+  return (
+    <>
+      <button
+        ref={button}
+        type="button"
+        className="icon-btn"
+        aria-label={label}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => (open ? close(false) : setOpen(true))}
+      >
+        <IconMoreVertical size={20} />
+      </button>
+      {open &&
+        createPortal(
+          <ul
+            ref={list}
+            role="menu"
+            aria-label={label}
+            className={`menu${pos ? ' menu-ready' : ''}`}
+            style={pos ? { top: pos.top, right: pos.right } : { top: 0, right: 0 }}
+            onKeyDown={onKeyDown}
+          >
+            {actions.map((a) => (
+              <li
+                key={a.label}
+                role="menuitem"
+                tabIndex={-1}
+                className="menu-item"
+                onClick={() => {
+                  close(false);
+                  a.onSelect();
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    close(false);
+                    a.onSelect();
+                  }
+                }}
+              >
+                {a.icon && <span className="menu-item-icon">{a.icon}</span>}
+                <span className="menu-item-label">{a.label}</span>
+              </li>
+            ))}
+          </ul>,
+          document.body,
+        )}
+    </>
   );
 }
 

@@ -1,29 +1,48 @@
 import React, { useState } from 'react';
-import { Button, IconArrowLeft, IconPlus, SelectField, Toggle } from './ui';
-import { RelaySettings, SavedConfig } from '../lib/settings';
+import { BackButton, Button, IconGithub, IconPlus, IconTrash, MoreMenu, SelectField, Toggle } from './ui';
+import { Profile } from '../../types';
+import { RelaySettings } from '../lib/settings';
+import { profileName } from '../lib/profiles';
 
 interface Props {
   settings: RelaySettings;
-  /** The saved repository, if one has been connected. */
-  connection: SavedConfig;
+  profiles: Profile[];
+  activeId: string | null;
   onBack: () => void;
-  onConfirm: (settings: RelaySettings) => void;
+  onConfirm: (settings: RelaySettings, activeId: string | null) => void;
   onAddSync: () => void;
   onDiagnostics: () => void;
+  onRemoveProfile: (id: string) => void;
 }
 
-export function Settings({ settings, connection, onBack, onConfirm, onAddSync, onDiagnostics }: Props) {
+export function Settings({
+  settings,
+  profiles,
+  activeId,
+  onBack,
+  onConfirm,
+  onAddSync,
+  onDiagnostics,
+  onRemoveProfile,
+}: Props) {
   // Edits are held until "Confirm changes".
   const [draft, setDraft] = useState(settings);
-  const hasRepo = !!(connection.owner && connection.repo);
+  const [draftActiveId, setDraftActiveId] = useState(activeId);
+
+  // The toggles choose the active profile, so at most one is on. Switching the active one off
+  // leaves none, which pauses syncing until a profile is made active again.
+  const setActive = (id: string, on: boolean) => setDraftActiveId(on ? id : draftActiveId === id ? null : draftActiveId);
+
+  // Removing deletes the profile and its saved token straight away (not held for "Confirm changes").
+  const remove = (id: string) => {
+    if (draftActiveId === id) setDraftActiveId(null);
+    onRemoveProfile(id);
+  };
 
   return (
     <div className="screen">
       <header className="screen-head screen-head-tight">
-        <Button variant="text" size="xsmall" className="back" onClick={onBack}>
-          <IconArrowLeft size={16} />
-          Back
-        </Button>
+        <BackButton onClick={onBack} />
         <h1>Settings</h1>
       </header>
 
@@ -31,39 +50,29 @@ export function Settings({ settings, connection, onBack, onConfirm, onAddSync, o
         <section>
           <div className="section-head">
             <h2>Syncing</h2>
-            <Button variant="hollow" size="xsmall" icon={<IconPlus size={16} />} onClick={onAddSync}>
+            <Button variant="hollow" size="small" className="btn-add" iconLeft={<IconPlus size={20} />} onClick={onAddSync}>
               Add sync
             </Button>
           </div>
 
           <div className="setting-list">
-            <div className="setting">
-              <div>
-                <div className="setting-title">Local storage</div>
-                <div className="setting-sub">Upload and download your changes manually.</div>
-              </div>
-              <Toggle
-                label="Local storage"
-                checked={draft.localStorage}
-                onChange={(localStorage) => setDraft({ ...draft, localStorage })}
-              />
-            </div>
-
-            {hasRepo && (
-              <div className="setting">
-                <div>
-                  <div className="setting-title">{connection.repo} (Github)</div>
+            {profiles.length === 0 && <p className="hint">No sync profiles yet. Use Add sync to connect a repository.</p>}
+            {profiles.map((p) => (
+              <div className="setting setting-profile" key={p.id}>
+                <IconGithub size={32} />
+                <div className="setting-text">
+                  <div className="setting-title">{profileName(p)}</div>
                   <div className="setting-sub">
-                    {connection.owner}/{connection.repo} ({connection.branch})
+                    {p.owner}/{p.repo} ({p.branch})
                   </div>
                 </div>
-                <Toggle
-                  label="Github sync"
-                  checked={draft.githubSync}
-                  onChange={(githubSync) => setDraft({ ...draft, githubSync })}
+                <Toggle label={`Sync with ${p.owner}/${p.repo}`} checked={draftActiveId === p.id} onChange={(on) => setActive(p.id, on)} />
+                <MoreMenu
+                  label={`More actions for ${p.owner}/${p.repo}`}
+                  actions={[{ label: 'Remove sync', icon: <IconTrash size={20} />, onSelect: () => remove(p.id) }]}
                 />
               </div>
-            )}
+            ))}
           </div>
         </section>
 
@@ -82,17 +91,29 @@ export function Settings({ settings, connection, onBack, onConfirm, onAddSync, o
               />
             </div>
             <div className="setting setting-inline">
+              <div className="setting-text">
+                <div className="setting-title">Reduced motion</div>
+                <div className="setting-sub">Turn off animations and transitions.</div>
+              </div>
+              <Toggle
+                label="Reduced motion"
+                checked={draft.reducedMotion}
+                onChange={(reducedMotion) => setDraft({ ...draft, reducedMotion })}
+              />
+            </div>
+            <div className="setting setting-inline">
               <div className="setting-title">Diagnostics</div>
-              <Button variant="hollow" size="xsmall" onClick={onDiagnostics}>
+              <Button variant="hollow" size="small" onClick={onDiagnostics}>
                 Open
               </Button>
             </div>
           </div>
         </section>
+
       </div>
 
       <div className="screen-actions">
-        <Button block onClick={() => onConfirm(draft)}>
+        <Button block onClick={() => onConfirm(draft, draftActiveId)}>
           Confirm changes
         </Button>
       </div>

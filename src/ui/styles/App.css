@@ -16,6 +16,43 @@
   flex-direction: column;
 }
 
+/* Wraps the current screen. Re-created on every navigation (keyed), so the animation replays. */
+.screen-slot {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.slide-forward {
+  animation: slide-from-right 220ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.slide-back {
+  animation: slide-from-left 220ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+@keyframes slide-from-right {
+  from { opacity: 0; transform: translateX(24px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes slide-from-left {
+  from { opacity: 0; transform: translateX(-24px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Reduced motion: the in-plugin setting, which starts from the OS preference. */
+:root[data-reduced-motion='true'] *,
+:root[data-reduced-motion='true'] *::before,
+:root[data-reduced-motion='true'] *::after {
+  animation-duration: 0.01ms !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
 .app-error {
   margin: 12px 24px 0;
 }
@@ -70,7 +107,7 @@ h2 {
 }
 
 .screen-head-tight {
-  gap: 12px;
+  gap: 4px;
 }
 
 .link,
@@ -237,6 +274,7 @@ a.link:hover,
 }
 
 .btn.back {
+  margin-bottom: 8px;
   gap: 6px;
   min-height: 20px;
   font-size: 12px;
@@ -273,6 +311,107 @@ a.link:hover,
   top: 118.6px;
   width: 171px;
   height: 52.5px;
+}
+
+/* ─── Home intro: blank → mark → wordmark → buttons (staggered) → footer ─────── */
+
+/* The mark is three layers (the middle one is the negative space), played as a radio signal for
+   "Relay": the front R appears first and broadcasts, echo rings expand from it, and the other two
+   layers ripple outward from the R's position to their places behind it. */
+.intro .brand-mark {
+  overflow: visible;
+  animation: intro-glow 800ms ease-out 1250ms both;
+}
+
+.intro .mark-front,
+.intro .mark-echo {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.intro .mark-front {
+  animation: intro-pop 700ms cubic-bezier(0.2, 0.8, 0.2, 1.2) 300ms both;
+}
+
+.intro .mark-echo {
+  animation: intro-echo 900ms cubic-bezier(0.1, 0.6, 0.3, 1) both;
+}
+
+.intro .mark-echo-1 { animation-delay: 650ms; }
+.intro .mark-echo-2 { animation-delay: 900ms; }
+
+.intro .mark-mid {
+  animation: intro-ripple-mid 1000ms linear 700ms both;
+}
+
+.intro .mark-back {
+  animation: intro-ripple-back 800ms cubic-bezier(0.2, 0.7, 0.2, 1) 900ms both;
+}
+
+.intro .brand-lockup {
+  animation: intro-rise 450ms cubic-bezier(0.2, 0, 0, 1) 1150ms both;
+}
+
+.intro .start-actions > *,
+.intro .profile-list > li {
+  animation: intro-rise 450ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.intro .start-actions > :nth-child(1) { animation-delay: 1400ms; }
+.intro .start-actions > :nth-child(2) { animation-delay: 1500ms; }
+.intro .start-actions > :nth-child(3) { animation-delay: 1600ms; }
+/* With profiles, the cards stagger and the add button follows them. */
+.intro .profile-list > li:nth-child(1) { animation-delay: 1400ms; }
+.intro .profile-list > li:nth-child(2) { animation-delay: 1500ms; }
+.intro .profile-list > li:nth-child(n + 3) { animation-delay: 1600ms; }
+.intro .start-profiles > .btn-profile-add { animation-delay: 1700ms; }
+
+.intro .start-terms {
+  animation: intro-fade 500ms ease-out 1800ms both;
+}
+
+@keyframes intro-pop {
+  0% { opacity: 0; transform: scale(0.8); }
+  50% { opacity: 1; }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+/* A ring leaves the R, grows and fades, like a pulse going out. */
+@keyframes intro-echo {
+  0% { opacity: 0; transform: scale(1); }
+  12% { opacity: 0.7; transform: scale(1.06); }
+  100% { opacity: 0; transform: scale(1.6); }
+}
+
+/* The back layer starts under the R (two layer-steps ahead) and travels out to its place. */
+@keyframes intro-ripple-back {
+  0% { opacity: 0; transform: translate(32.9px, 16.58px); }
+  30% { opacity: 1; }
+  100% { opacity: 1; transform: none; }
+}
+
+/* The middle layer travels one step, shows as a pale slab, then fades, leaving the gap. */
+@keyframes intro-ripple-mid {
+  0% { opacity: 0; transform: translate(16.45px, 8.29px); animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1); }
+  40% { opacity: 0.3; transform: none; }
+  70% { opacity: 0.3; transform: none; }
+  100% { opacity: 0; transform: none; }
+}
+
+@keyframes intro-glow {
+  0% { filter: drop-shadow(0 0 0 rgba(255, 255, 255, 0)); }
+  40% { filter: drop-shadow(0 0 18px rgba(255, 255, 255, 0.4)); }
+  100% { filter: drop-shadow(0 0 0 rgba(255, 255, 255, 0)); }
+}
+
+@keyframes intro-rise {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes intro-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 .start-actions {
@@ -320,9 +459,18 @@ a.link:hover,
   gap: 8px;
 }
 
-.form-row .field {
+.form-row .field-wrap {
   flex: 1;
   min-width: 0;
+}
+
+.field-message {
+  margin-top: 6px;
+  padding: 0 4px;
+  font-size: 12px;
+  line-height: 18px;
+  letter-spacing: 0;
+  color: var(--sds-neutral-content-subtle);
 }
 
 .field {
@@ -449,26 +597,27 @@ a.link:hover,
   width: 40px;
   height: 24px;
   padding: 0;
-  border: none;
+  border: 2px solid rgba(143, 159, 191, 0.4);
   border-radius: var(--sds-shape-border-radius-round);
-  background: rgba(143, 159, 191, 0.3);
+  background: rgba(143, 159, 191, 0.12);
   cursor: pointer;
-  transition: background 0.15s;
+  transition: background 0.15s, border-color 0.15s;
 }
 
 .toggle-thumb {
   position: absolute;
-  top: 4px;
-  left: 4px;
+  top: 2px;
+  left: 2px;
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.7);
+  background: rgba(143, 159, 191, 0.7);
   transition: transform 0.15s, background 0.15s;
 }
 
 .toggle.is-on {
   background: var(--sds-interactive-secondary-filled-background-default);
+  border-color: var(--sds-interactive-secondary-filled-background-default);
 }
 
 .toggle.is-on .toggle-thumb {
@@ -844,4 +993,270 @@ a.link:hover,
 
 .footer-btn:focus-visible {
   outline: 2px solid var(--sds-interactive-primary-filled-background-default);
+}
+
+/* ─── Consent overlay ─────────────────────────────────────────────────────── */
+
+.consent {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 40px 24px 24px;
+  background: var(--sds-neutral-background-default);
+}
+
+.consent-mark {
+  width: 56px;
+  height: auto;
+  flex-shrink: 0;
+}
+
+.consent-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.consent-body > p {
+  color: var(--sds-neutral-content-secondary);
+}
+
+.consent-docs {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+}
+
+.consent-docs li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 0;
+  border-top: 1px solid var(--sds-neutral-stroke-default);
+}
+
+.consent-docs li:last-child {
+  border-bottom: 1px solid var(--sds-neutral-stroke-default);
+}
+
+.consent-docs .link {
+  font-size: 16px;
+}
+
+.consent-tag {
+  padding: 2px 6px;
+  border-radius: var(--sds-shape-border-radius-xxsmall);
+  background: var(--sds-interactive-primary-filled-background-default);
+  color: var(--sds-interactive-primary-filled-content-default);
+  font-family: var(--sds-typography-font-family-interactive);
+  font-weight: 800;
+  font-size: 11px;
+  line-height: 14px;
+  letter-spacing: 0;
+}
+
+.consent-date {
+  margin-left: auto;
+  font-size: 12px;
+  letter-spacing: 0;
+  color: var(--sds-neutral-content-subtle);
+}
+
+.consent-checks {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* ─── Profiles (home) ─────────────────────────────────────────────────────── */
+
+.start-profiles {
+  gap: 16px;
+}
+
+.profile-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.profile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 58px;
+  padding: 8px 12px;
+  border: 2px solid var(--sds-interactive-secondary-hollow-stroke-default);
+  border-radius: var(--sds-shape-border-radius-medium);
+  color: var(--sds-neutral-content-primary);
+}
+
+.profile.is-active {
+  border-color: rgba(255, 255, 255, 0.3);
+}
+
+.profile > svg {
+  flex-shrink: 0;
+}
+
+.profile-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.profile-name {
+  font-family: var(--sds-typography-font-family-subtitle);
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 20px;
+  letter-spacing: -0.25px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.profile-branch {
+  font-size: 12px;
+  line-height: 18px;
+  letter-spacing: 0;
+  color: var(--sds-neutral-content-secondary);
+}
+
+.btn-small {
+  height: var(--sds-shape-size-xsmall);
+  padding: 0 14px;
+  border-radius: var(--sds-shape-border-radius-xsmall);
+  font-size: 14px;
+  line-height: 20px;
+  letter-spacing: -0.25px;
+}
+
+.btn-profile-add {
+  align-self: center;
+  gap: 8px;
+  height: auto;
+  padding: 0;
+  font-size: 16px;
+  line-height: 24px;
+  letter-spacing: -0.5px;
+}
+
+/* Settings rows that lead with the GitHub mark (the Syncing list). */
+.setting-profile {
+  gap: 8px;
+}
+
+.setting-profile > svg {
+  flex-shrink: 0;
+  align-self: flex-start;
+}
+
+.setting-text {
+  flex: 1;
+  min-width: 0;
+}
+
+/* "Add sync": 36px tall, 12px sides, 4px gap, 20px icon (Figma 1:5582). */
+.btn-add {
+  height: var(--sds-shape-size-xsmall);
+  padding: 0 12px;
+  gap: 4px;
+}
+
+/* ─── More-actions button and menu (port of the SDS Menu, action type) ─────── */
+
+.icon-btn {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--sds-shape-border-radius-xsmall);
+  background: transparent;
+  color: var(--sds-neutral-content-primary);
+  cursor: pointer;
+}
+
+.icon-btn:focus-visible {
+  outline: 2px solid var(--sds-interactive-primary-filled-background-default);
+  outline-offset: 2px;
+}
+
+.menu {
+  position: fixed;
+  z-index: 1300;
+  min-width: 220px;
+  margin: 0;
+  padding: 8px 0;
+  list-style: none;
+  box-sizing: border-box;
+  background: var(--sds-neutral-background-elevated);
+  border: 1px solid var(--sds-neutral-stroke-default);
+  border-radius: 16px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  visibility: hidden;
+  opacity: 0;
+  transform: scale(0.97);
+  transform-origin: top right;
+}
+
+.menu-ready {
+  visibility: visible;
+  opacity: 1;
+  transform: scale(1);
+  transition: opacity 140ms cubic-bezier(0.4, 0, 0.2, 1), transform 140ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 8px 16px;
+  box-sizing: border-box;
+  font-family: var(--sds-typography-font-family-content);
+  font-size: 16px;
+  line-height: 24px;
+  letter-spacing: -0.5px;
+  color: var(--sds-interactive-fields-content-default);
+  cursor: pointer;
+  user-select: none;
+  outline: none;
+}
+
+.menu-item:hover,
+.menu-item:focus-visible {
+  background: var(--sds-interactive-fields-background-hover);
+}
+
+.menu-item:focus-visible {
+  outline: 2px solid var(--sds-interactive-primary-filled-background-default);
+  outline-offset: -2px;
+}
+
+.menu-item-icon {
+  display: flex;
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+}
+
+.menu-item-label {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.setting-sub {
+  word-break: break-word;
 }

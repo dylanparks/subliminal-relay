@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { GitHubConfig, SubliminalTokenExport } from '../../types';
-import { Button, CollectionList, ExternalLink, Scroll } from './ui';
+import { BackButton, Button, CollectionList, ExternalLink, Scroll } from './ui';
 import { ExportProblems } from './ExportProblems';
 import { DOCS_URL } from '../config';
 import { fetchRemoteCounts, syncToGitHub } from '../lib/github';
@@ -10,11 +10,10 @@ interface Props {
   config: GitHubConfig;
   tokens: SubliminalTokenExport | null;
   loading: boolean;
-  /** Settings → "Subliminal Design System (Github)" is switched off. */
-  syncEnabled: boolean;
+  onBack: () => void;
 }
 
-export function SyncTokens({ config, tokens, loading, syncEnabled }: Props) {
+export function SyncTokens({ config, tokens, loading, onBack }: Props) {
   const [remote, setRemote] = useState<Record<string, number | null> | null>(null);
   const [compareError, setCompareError] = useState<string | null>(null);
   const [status, setStatus] = useState<'idle' | 'syncing' | 'done' | 'unchanged' | 'error'>('idle');
@@ -67,7 +66,8 @@ export function SyncTokens({ config, tokens, loading, syncEnabled }: Props) {
 
   return (
     <div className="screen">
-      <header className="screen-head">
+      <header className="screen-head screen-head-tight">
+        <BackButton onClick={onBack} />
         <h1>Sync tokens</h1>
         <p>
           Tokens are compared to the last sync with your connected Github. Syncing aligns both your
@@ -100,8 +100,7 @@ export function SyncTokens({ config, tokens, loading, syncEnabled }: Props) {
       </Scroll>
 
       <div className="screen-actions">
-        {!syncEnabled && <p className="hint">Github sync is turned off in Settings.</p>}
-        <Button block disabled={!tokens || busy || !syncEnabled} onClick={handleSync}>
+        <Button block disabled={!tokens || busy} onClick={handleSync}>
           {status === 'syncing' ? 'Syncing…' : 'Sync changes'}
         </Button>
       </div>

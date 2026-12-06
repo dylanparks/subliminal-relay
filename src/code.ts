@@ -10,6 +10,9 @@ import {
   AliasData,
   ColorValue,
   ComposedColor,
+  ConsentRecord,
+  ProfilesState,
+  StoredToken,
   ComposedColorValue,
   DesignToken,
   DiagnosticReport,
@@ -47,11 +50,68 @@ figma.ui.onmessage = (msg: UIToPluginMessage) => {
         figma.ui.postMessage({ type: 'IMPORT_COMPLETE', payload });
       });
       break;
+    case 'STORAGE_LOAD':
+      run(loadDeviceStorage);
+      break;
+    case 'STORAGE_SET_TOKEN':
+      run(async () => {
+        const tokens = await readTokens();
+        tokens[msg.profileId] = msg.record;
+        await figma.clientStorage.setAsync(TOKENS_KEY, tokens);
+      });
+      break;
+    case 'STORAGE_CLEAR_TOKEN':
+      run(async () => {
+        const tokens = await readTokens();
+        delete tokens[msg.profileId];
+        await figma.clientStorage.setAsync(TOKENS_KEY, tokens);
+      });
+      break;
+    case 'STORAGE_SET_PROFILES':
+      run(() => figma.clientStorage.setAsync(PROFILES_KEY, msg.state));
+      break;
+    case 'STORAGE_SET_CONSENT':
+      run(() => figma.clientStorage.setAsync(CONSENT_KEY, msg.record));
+      break;
     case 'CLOSE_PLUGIN':
       figma.closePlugin();
       break;
   }
 };
+
+// ─── Device storage ──────────────────────────────────────────────────────────
+//
+// `figma.clientStorage` is local to this user's machine and scoped to this plugin: it is not synced
+// to other users, kept in the file, or sent to Subliminal. The token is only ever written here when
+// the user ticks "Remember", and an expired one is deleted on load rather than handed to the UI.
+
+const PROFILES_KEY = 'relay.profiles';
+const TOKENS_KEY = 'relay.tokens';
+const CONSENT_KEY = 'relay.consent';
+
+async function readTokens(): Promise<Record<string, StoredToken>> {
+  return (await figma.clientStorage.getAsync(TOKENS_KEY)) ?? {};
+}
+
+const isLive = (t: StoredToken | undefined) =>
+  !!t && typeof t.token === 'string' && typeof t.expiresAt === 'number' && t.expiresAt > Date.now();
+
+async function loadDeviceStorage(): Promise<void> {
+  const saved = await readTokens();
+  const tokens: Record<string, StoredToken> = {};
+  const expiredIds: string[] = [];
+
+  for (const id of Object.keys(saved)) {
+    if (isLive(saved[id])) tokens[id] = saved[id];
+    else expiredIds.push(id);
+  }
+  // An expired token is deleted here rather than handed to the UI.
+  if (expiredIds.length > 0) await figma.clientStorage.setAsync(TOKENS_KEY, tokens);
+
+  const profiles: ProfilesState | null = (await figma.clientStorage.getAsync(PROFILES_KEY)) ?? null;
+  const consent: ConsentRecord | null = (await figma.clientStorage.getAsync(CONSENT_KEY)) ?? null;
+  figma.ui.postMessage({ type: 'STORAGE_LOADED', profiles, tokens, expiredIds, consent });
+}
 
 function run(task: () => Promise<void>): void {
   task().catch((err) => {
