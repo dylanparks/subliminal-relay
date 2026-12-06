@@ -318,6 +318,13 @@ a.link:hover,
 /* The mark is three layers (the middle one is the negative space), played as a radio signal for
    "Relay": the front R appears first and broadcasts, echo rings expand from it, and the other two
    layers ripple outward from the R's position to their places behind it. */
+/* The middle layer is only ever a ghost: invisible at rest, so Home looks right when it is shown
+   without the intro (coming back from another screen). */
+.mark-mid,
+.mark-echo {
+  opacity: 0;
+}
+
 .intro .brand-mark {
   overflow: visible;
   animation: intro-glow 800ms ease-out 1250ms both;
