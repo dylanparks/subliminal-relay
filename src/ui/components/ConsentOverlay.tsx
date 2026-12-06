@@ -43,12 +43,12 @@ export function ConsentOverlay({ previous, onAccept, onDecline }: Props) {
           <li>
             <ExternalLink href={PRIVACY_URL}>Privacy Policy</ExternalLink>
             {privacyChanged && <span className="consent-tag">Updated</span>}
-            <span className="consent-date">Effective {LEGAL_VERSIONS.privacy}</span>
+            <span className="consent-date">Relay terms last changed {LEGAL_VERSIONS.privacy}</span>
           </li>
           <li>
             <ExternalLink href={TERMS_URL}>Terms of Service</ExternalLink>
             {termsChanged && <span className="consent-tag">Updated</span>}
-            <span className="consent-date">Effective {LEGAL_VERSIONS.terms}</span>
+            <span className="consent-date">Relay terms last changed {LEGAL_VERSIONS.terms}</span>
           </li>
         </ul>
 

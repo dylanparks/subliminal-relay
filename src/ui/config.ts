@@ -10,7 +10,12 @@ export const TERMS_URL = 'https://subliminaldesignsystem.com/terms/';
  * The version of each legal document the plugin was released against. Bump the matching value
  * whenever that document changes in a way users should re-accept; every user whose saved acceptance
  * doesn't match is shown the consent screen again, before anything else in the plugin runs.
- * Use the document's effective date, and keep it identical to the date shown on the website.
+ * The Terms and Privacy Policy are shared with the rest of Subliminal, so a page can change for
+ * reasons that don't touch Relay (say, an analytics tool added to the website). Bump a value only
+ * when a change affects Relay users: the Relay sections, or anything that changes what Relay
+ * collects or what they agree to. Otherwise leave it, so people aren't asked to accept again for
+ * nothing. The value is therefore the date Relay's part last changed, which can be earlier than the
+ * date at the top of the page.
  */
 export const LEGAL_VERSIONS = {
   terms: '2026-12-05',
