@@ -29,7 +29,7 @@ import {
 } from './types';
 import { importTokens } from './importTokens';
 
-const PLUGIN_VERSION = '0.6.0';
+const PLUGIN_VERSION = '0.7.0';
 
 /** How many of each discovered category the diagnostic dumps in full. */
 const PROBES_PER_CATEGORY = 4;
@@ -188,7 +188,7 @@ function aliasTargetIds(value: unknown): string[] {
   if (isVariableAlias(value)) return [value.id];
 
   const composed = readComposedColor(value);
-  if (composed) return aliasTargetIds(composed.color);
+  if (composed) return aliasTargetIds(composed.color).concat(aliasTargetIds(composed.opacity));
 
   if (isVariableExpression(value)) {
     const ids: string[] = [];
@@ -229,14 +229,14 @@ function isVariableExpression(value: unknown): value is VariableExpressionValue 
   );
 }
 
-/** The 2026-11 carrier for "alias + opacity". See `ComposedColorValue`. */
+/**
+ * The 2026-11 carrier for "alias + opacity". See `ComposedColorValue`. Since 2026-12 the opacity
+ * may itself be a variable alias (a Brand `Opacity/*` FLOAT) rather than a number.
+ */
 function isComposedColorValue(value: unknown): value is ComposedColorValue {
-  return (
-    typeof value === 'object' &&
-    value !== null &&
-    'color' in value &&
-    typeof (value as ComposedColorValue).opacity === 'number'
-  );
+  if (typeof value !== 'object' || value === null || !('color' in value)) return false;
+  const opacity = (value as ComposedColorValue).opacity;
+  return typeof opacity === 'number' || isVariableAlias(opacity);
 }
 
 const COMPOSE_COLOR = 'COMPOSE_COLOR';
@@ -276,6 +276,23 @@ function readComposedColor(value: unknown): ComposedColorArgs | null {
  */
 function opacityToAlpha(opacity: number): number {
   return Math.fround(opacity / 100);
+}
+
+/**
+ * A composed colour's opacity as a 0–100 number: a literal as-is, an alias (2026-12: a Brand
+ * `Opacity/*` FLOAT) followed to its value. Null when it can't be read — never 0, which is what
+ * Relay ≤ 0.6.0 silently exported for every aliased opacity.
+ */
+function resolveOpacity(
+  opacity: unknown,
+  index: Map<string, VarRecord>,
+  modeName: string,
+  depth = 0,
+): number | null {
+  if (typeof opacity === 'number') return opacity;
+  if (!isVariableAlias(opacity)) return null;
+  const value = resolveValue(opacity, index, modeName, depth + 1);
+  return typeof value === 'number' ? value : null;
 }
 
 function toColorValue(color: RGB | RGBA): ColorValue {
@@ -340,9 +357,10 @@ function resolveValue(
   const composed = readComposedColor(value);
   if (composed) {
     const base = resolveValue(composed.color as RuntimeVariableValue, index, modeName, depth + 1);
-    if (!isRgb(base) || typeof composed.opacity !== 'number') return null;
+    const opacity = resolveOpacity(composed.opacity, index, modeName, depth);
+    if (!isRgb(base) || opacity === null) return null;
 
-    return { r: base.r, g: base.g, b: base.b, a: opacityToAlpha(composed.opacity) };
+    return { r: base.r, g: base.g, b: base.b, a: opacityToAlpha(opacity) };
   }
 
   if (isVariableExpression(value)) return null; // an expression function Relay can't evaluate
@@ -462,10 +480,20 @@ function buildToken(
         : { type: 'alias', alias: { targetVariableName: '(unresolved)' } };
     }
 
-    token.$extensions!['com.figma.composedColor'] = {
-      colorArg,
-      opacityArg: { type: 'number', value: typeof opacity === 'number' ? opacity : 0 },
-    };
+    // An aliased opacity (2026-12: Brand `Opacity/*`) is exported as the alias, always in the
+    // long form: the build needs the collection to tell a Brand opacity from anything else.
+    // Anything unreadable is marked rather than written as 0, which Relay ≤ 0.6.0 did.
+    let opacityArg: ComposedColor['opacityArg'];
+    if (typeof opacity === 'number') {
+      opacityArg = { type: 'number', value: opacity };
+    } else if (isVariableAlias(opacity)) {
+      opacityArg = { type: 'alias', alias: describeAlias(opacity.id, index.get(opacity.id)) };
+    } else {
+      opacityArg = { type: 'number', value: 0 };
+      token.$extensions!['com.subliminal.unreadableValue'] = { raw: JSON.stringify(raw) };
+    }
+
+    token.$extensions!['com.figma.composedColor'] = { colorArg, opacityArg };
     return token;
   }
 
@@ -772,11 +800,14 @@ async function runDiagnostic(): Promise<void> {
   let composedCount = 0;
 
   const COMPOSED_CURRENT = 'ComposedColor {color, opacity}';
+  const COMPOSED_ALIASED = 'ComposedColor {color, opacity: alias}';
   const COMPOSED_LEGACY = `VariableExpression (${COMPOSE_COLOR})`;
   const UNRECOGNISED = 'Unrecognised object';
 
   function classify(value: RuntimeVariableValue): string {
-    if (isComposedColorValue(value)) return COMPOSED_CURRENT;
+    if (isComposedColorValue(value)) {
+      return isVariableAlias(value.opacity) ? COMPOSED_ALIASED : COMPOSED_CURRENT;
+    }
     if (isVariableExpression(value)) return `VariableExpression (${value.expressionFunction})`;
     if (isVariableAlias(value)) return 'VariableAlias';
     if (isRgb(value)) {
@@ -860,13 +891,16 @@ async function runDiagnostic(): Promise<void> {
 
   let verdict: string;
   if (composedCount > 0) {
-    const forms = [COMPOSED_CURRENT, COMPOSED_LEGACY]
+    const forms = [COMPOSED_ALIASED, COMPOSED_CURRENT, COMPOSED_LEGACY]
       .filter((shape) => shapeCounts[shape])
       .map((shape) => `${shapeCounts[shape]} as ${shape}`)
       .join(', ');
     verdict =
       `Composed colours readable: ${composedCount} alias+opacity value(s) (${forms}). ` +
-      'Relay exports these as com.figma.composedColor, matching Figma\'s native export.';
+      'Relay exports these as com.figma.composedColor, matching Figma\'s native export' +
+      (shapeCounts[COMPOSED_ALIASED]
+        ? '; an opacity bound to a variable is exported as opacityArg {type: \'alias\'}.'
+        : '.');
   } else if (Object.keys(shapeCounts).indexOf('RGBA (alpha < 1)') !== -1) {
     verdict =
       'No composed values, but translucent RGBA is present — the Plugin API has flattened alias+opacity ' +
